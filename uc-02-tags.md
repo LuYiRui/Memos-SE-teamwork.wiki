@@ -4,83 +4,95 @@
 | --- | --- |
 | 负责人 | 吴政泓 |
 | 互审人 | 宋佳辉 |
-| 阅读与运行基线 | 26.11.0 |
-| 完整源码提交号 | 待核对 |
-| 本人运行环境 | 待填写 |
-| 当前状态 | 待负责人更新 |
+| 阅读与运行基线 | Memos `26.11.0`，[官方发布页](https://github.com/usememos/memos/releases/tag/26.11.0) |
+| 完整源码提交号 | [`b40d8a7b573774c52b022c8d6537d6baf2129dc0`](https://github.com/usememos/memos/commit/b40d8a7b573774c52b022c8d6537d6baf2129dc0) |
+| 本次运行环境 | Windows x64（24H2），Chrome 157.0.8103.80，Memos 官方 Windows 发行版，SQLite，私有实例 |
+| 当前状态 | 四类场景实测通过，报告与证据已发布，待互审 |
 | 组内截止时间 | 待组长填写 |
-| 最后更新日期 | 待填写 |
+| 最后更新日期 | 2026-11-22（UTC+8） |
 
 ## 一、本页任务清单
 
-- [ ] 准备包含 #se、#se/backend、#se-next 以及无标签的测试笔记。
-- [ ] 观察各类文本是否被识别为标签，记录界面与实际筛选结果。
-- [ ] 点击标签筛选，核对命中范围，避免把字符串包含等同于标签匹配。
-- [ ] 将某条笔记的 #se 改为 #course，刷新后复核标签和筛选结果。
-- [ ] 如果界面支持，补充行内代码中的井号文本等边界，记录真实行为。
-- [ ] 写清实际功能与需求，保留正常场景和边界场景证据。
-- [ ] 串联界面、实际请求或本地处理、服务端、存储或返回。
-- [ ] 完成真实代码标注，分别说明要塞与雷区。
-- [ ] 提交有依据的质量观察与维护候选，填写阅读收获。
-- [ ] 完成互审修正，向组长报告可汇总。
+- [x] 准备 `#se`、`#se/backend`、`#se-next`、无标签和行内代码测试数据。
+- [x] 保存测试笔记，核对标签识别、界面筛选及请求结果。
+- [x] 将 `#se` 改为 `#course`，刷新后复核标签与命中集合。
+- [x] 验证行内代码中的 `#se`，保留对照证据。
+- [x] 还原功能与需求，定位界面、请求、服务端、存储及响应。
+- [x] 完成要塞和雷区代码标注，提交质量观察、维护候选及阅读收获。
+- [ ] 由宋佳辉互审，负责人按意见修正。与张凯硕核对模块名称后，由负责人向组长提交页面链接和状态。
 
 ## 二、功能与需求还原
 
-本页关注的用户目标为给笔记设置标签，并依据标签组织和查找笔记。以下各项由负责人依据实际操作和源码补齐。
-
-| 项目 | 当前版本的实际行为 |
+| 项目 | 26.11.0 的实际行为 |
 | --- | --- |
-| 目标用户与角色 | 待填写 |
-| 业务目的 | 待填写 |
-| 操作入口 | 待填写 |
-| 前置条件 | 待填写 |
-| 输入 | 待填写 |
-| 主要操作流程 | 待填写 |
-| 输出与成功后的状态 | 待填写 |
-| 权限、异常和使用边界 | 待填写 |
-| 与其他功能或模块的关系 | 待填写 |
+| 目标用户与角色 | 需要组织和查找笔记的用户。登录后可在自己有写入权限的笔记中录入标签，通过标签查找当前页面和访问范围内的笔记。 |
+| 业务目的 | 把散落在时间线中的笔记按主题关联起来，支持以 `/` 组织子主题。 |
+| 操作入口 | 首页笔记编辑器、笔记的更多菜单 → 编辑、侧栏 Tags、渲染后的正文标签。 |
+| 前置条件 | 实例已启动并完成初始化。创建或编辑需要有效账号和写权限。侧栏有可见标签数据时显示 Tags。 |
+| 输入 | 笔记 Markdown 正文，例如 `#se`、`#se/backend` 和 `#se-next`。标签筛选使用所选标签的完整值。 |
+| 主要操作流程 | 在正文写入标签 → 保存 → 点侧栏或正文标签 → 查看列表。编辑正文并保存后可清除筛选或选中新标签。 |
+| 输出与成功后的状态 | 正文显示可点击标签。侧栏显示计数。列表按派生标签成员资格筛选。`#se/backend` 贡献 `se` 和 `se/backend` 两个值。更新正文后服务端重算标签。 |
+| 权限、异常和使用边界 | `ListMemos` 先应用访问范围，归档单独处理。`UpdateMemo` 检查笔记写权限和内容约束。行内代码中的井号保留为代码文本。`se` 与 `se-next` 按完整值区分。 |
+| 与其他功能或模块的关系 | 编辑器录入正文，Markdown 服务解析标签及派生属性。笔记列表、标签统计、可见性和归档共同决定显示范围。正文搜索使用独立的 `content.contains(...)` 条件。 |
 
-将现有功能描述和希望新增的行为分别记录。维护建议放入第六节。
+行为依据见 [`buildMemoFilter`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoFilters.ts#L31-L90)、[`ListMemos`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L85-L148)、[`UpdateMemo`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L287-L321) 和 [`ExtractAll`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/markdown/markdown.go#L426-L513)。
 
 ## 三、实际操作与证据
 
-先写预期，再操作记录实际结果。页面建立时，下面各场景均处于待实测状态。
+2026-11-21（UTC+8）在 `http://127.0.0.1:15233` 的空白 SQLite 实例中验证。测试账号 `uc02review` 是初始化时创建的实例管理员，五条笔记均为 `PRIVATE`。使用 Playwright 操作 Chrome 中的实际页面并记录 Connect 请求。先按源码写出预期，再执行下表操作。
 
-| 场景 | 操作提示 | 预期结果及依据 | 实际结果 | 证据 |
-| --- | --- | --- | --- | --- |
-| 标签识别 | 分别保存 #se、#se/backend、#se-next 和无标签笔记 | 待填写 | 待实测 | 待补截图或请求记录 |
-| 标签筛选 | 点击实际识别出的标签，核对返回的笔记集合 | 待填写 | 待实测 | 待补截图或请求记录 |
-| 修改标签 | 将 #se 改为 #course，保存并刷新 | 待填写 | 待实测 | 待补截图或请求记录 |
-| 边界验证 | 按实际界面验证相近标签或代码文本中的井号 | 待填写 | 待实测 | 待补截图或请求记录 |
+本地启动方式（PowerShell，使用解压出的 `memos.exe`）
 
-每个场景补充账号角色、实例与版本、测试数据、操作步骤和日期。截图应能对应到本表的一行。
-
-截图文件名建议以 uc02- 开头，上传到主仓库 docs/phase-1/assets。
-
-在 Wiki 中插图时，将 OWNER、REPO 和 BRANCH 替换为实际 GitHub 用户名、仓库名和图片所在分支。
-
-```markdown
-![操作结果](https://github.com/OWNER/REPO/blob/BRANCH/docs/phase-1/assets/uc02-result.png?raw=true)
+```powershell
+New-Item -ItemType Directory -Force .\uc02-data
+.\memos.exe --addr 127.0.0.1 --port 15233 --data .\uc02-data --config-apply off
 ```
+
+打开页面、创建首个账号并跳过欢迎引导。首页编辑器从「Add → Markdown mode」进入源码输入模式，再依次创建下列笔记。发行包 SHA-256 已与 GitHub 发布资产校验值核对。 [官方资产与校验值](https://github.com/usememos/memos/releases/expanded_assets/26.11.0)
+
+### 测试数据
+
+| 编号 | 保存时输入的完整正文 | 预期派生标签 |
+| --- | --- | --- |
+| A | `UC02-A #se` | `se` |
+| B | `UC02-B #se/backend` | `se`、`se/backend` |
+| C | `UC02-C #se-next` | `se-next` |
+| D | `UC02-D se plain` | 空 |
+| E | ``UC02-E `#se` `` | 空，Markdown 属性 `hasCode` 为真 |
+
+### 验证记录
+
+| 场景 | 操作 | 预期结果与依据 | 实际结果 | 证据 |
+| --- | --- | --- | --- | --- |
+| 标签识别 | 逐条保存 A–E，查看正文及侧栏 | A、B、C 正文各显示一个可点击标签。侧栏 `se=2`、`se/backend=1`、`se-next=1`。依据 [`ExtractAll`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/markdown/markdown.go#L426-L449) 和 [`appendTagHierarchy`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/markdown/markdown.go#L156-L165)。 | 通过。侧栏计数为 2、1、1。A、B、C 的正文标签可点击，五次 `CreateMemo` 均返回 200，标签数组与预期一致。 | [识别界面](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-recognition.png) · [请求记录](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-requests.json) |
+| 标签筛选 | 分别点击侧栏 `se`、`se/backend`、`se-next` | 命中集合依次为 `{A,B}`、`{B}`、`{C}`。依据 [`buildMemoFilter`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoFilters.ts#L52-L58) 和 [`renderJSONListContains`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L514-L516)。 | 通过。浏览器可见集合与 `ListMemos` 回包一致，依次为 `{A,B}`、`{B}`、`{C}`。 | [`se`](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-filter-se.png) · [`se/backend`](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-filter-backend.png) · [`se-next`](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-filter-se-next.png) |
+| 修改标签 | 清除筛选，编辑 A 为 `UC02-A #course`，保存并刷新。分别选 `course` 和 `se` | `course` 命中 `{A}`，`se` 仍命中 `{B}`，计数由 2 变成 1。依据 [`UpdateMemo`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L375-L396)。 | 通过。`UpdateMemo` 返回 200，同一笔记 ID 的 `tags` 变为 `["course"]`。刷新后 `course` 命中 `{A}`，`se` 命中 `{B}`，侧栏计数均为 1。 | [`course` 刷新结果](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-after-course.png) · [`se` 刷新结果](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-after-se.png) · [请求与落库快照](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-requests.json) |
+| 边界验证 | 查看 D 的普通 `se`、E 的行内代码 `#se`，与 C 的近似标签对照 | D、E 的派生标签为空，C 仅有 `se-next`，三条均不进入 `se` 结果。依据 [`ExtractAll`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/markdown/markdown.go#L442-L486) 和 [`scanTagSegment`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/markdown/parser/tag.go#L97-L168)。 | 通过。D 保留普通文本，E 显示为行内代码。E 回包 `tags: []`、`hasCode: true`。D、E 和 C 均未命中 `se`。 | [对照界面](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-recognition.png) · [`se` 命中集合](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-filter-se.png) · [请求记录](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-requests.json) |
+
+下图为五条笔记保存后的原始浏览器截图。截图编号对应本节测试数据。
+
+![保存五条样本后的时间线与标签统计](https://raw.githubusercontent.com/LuYiRui/Memos-SE-teamwork/main/docs/phase-1/assets/uc02-recognition.png)
+
+请求记录保留实际 POST 路径、HTTP 状态及从 Protobuf 请求与响应解码的相关字段。`ListMemos` 的筛选条件同时带账号范围，例如 `((creator == "users/uc02review")) && ((tag in ["se"]))`。`UpdateMemo` 的 `updateMask` 含 `content`，可按相同资源名对照创建与更新返回。`ListUserStats` 的标签计数与刷新后的界面一致。`sqliteAfterReload` 列出验证结束后只读核对的持久化正文和派生标签。 [浏览器请求与数据库快照](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-requests.json)
 
 ## 四、功能与代码的对应关系
 
-源码查找线索为 UpdateMemo、RebuildMemoPayload、ListMemos，以及实际标签解析与筛选代码。这些名称用于定位，实际文件、函数和链路需阅读后确认。
-
 | 环节 | 实际文件 | 函数或组件 | 输入与输出 | 与下一环节的关系 | 固定源码链接 |
 | --- | --- | --- | --- | --- | --- |
-| 界面入口 | 待填写 | 待填写 | 待填写 | 待填写 | 待填写 |
-| 请求构造或本地处理 | 待填写 | 待填写 | 待填写 | 待填写 | 待填写 |
-| 服务端处理 | 待填写 | 待填写 | 待填写 | 待填写 | 待填写 |
-| 存储、查询或返回 | 待填写 | 待填写 | 待填写 | 待填写 | 待填写 |
+| 界面入口 | `web/src/pages/Home.tsx`、`web/src/components/AppSidebar/TagsSection.tsx`、`web/src/components/MemoEditor/view/useTagNavigation.ts` | `Home`、`TagsSection` 的 `handleTagClick`、`useTagNavigation` | 点击标签得到 `tagSearch` 条件。点同一个标签可清除，点另一个可切换。 | 更新筛选上下文，首页重新计算列表条件。 | [首页](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/pages/Home.tsx#L21-L75) · [侧栏](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/AppSidebar/TagsSection.tsx#L81-L102) · [正文](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/view/useTagNavigation.ts#L11-L30) |
+| 请求构造 | `web/src/hooks/useMemoFilters.ts`、`web/src/hooks/useMemoQueries.ts`、`web/src/components/MemoEditor/edit/services/memoService.ts` | `buildMemoFilter`、`useInfiniteMemos`、`memoService.save`、`buildUpdateMask`、`useUpdateMemo` | 标签值变为 `tag in ["se"]`。修改正文时生成含 `content` 的字段掩码和新正文。 | 调用 Connect 的 `ListMemos`、`CreateMemo` 或 `UpdateMemo`。 | [列表条件](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoFilters.ts#L31-L90) · [列表请求](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoQueries.ts#L250-L269) · [保存差异](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/services/memoService.ts#L21-L47) · [保存分流](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/services/memoService.ts#L96-L138) · [更新请求](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoQueries.ts#L326-L388) |
+| 服务端处理 | `server/api/memo_service.go`、`core/memopayload/runner.go`、`markdown/markdown.go` | `CreateMemo`、`UpdateMemo`、`ListMemos`、`RebuildMemoPayload`、`ExtractAll` | 正文解析为标签及属性。列表请求产生带访问范围、筛选条件和分页参数的 `FindMemo`。 | 写入 `Content` 和 `Payload`，或把查询条件交给 Store。 | [创建](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L25-L82) · [更新](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L375-L396) · [重建](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/core/memopayload/runner.go#L154-L169) · [查询](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L85-L148) |
+| 存储、查询与返回 | `store/db/sqlite/memo.go`、`store/db/sqlite/memo_attachment.go`、`filter/render.go`、`server/api/memo_service_converter.go` | `insertSQLiteMemo`、`applyMemoUpdate`、SQLite `ListMemos`、`renderTagInList`、`renderTagComprehension`、`convertMemoFromStoreWithCreators` | 正文和标签 payload 序列化入库。查询展开 JSON 标签数组并对元素做等值判断。响应由 payload 填充 `Memo.tags`。 | 前端用 `memos` 刷新列表，统计请求更新侧栏计数。 | [新增落库](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo.go#L34-L68) · [更新落库](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo_attachment.go#L191-L233) · [列表查询](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo.go#L118-L133) · [标签 SQL](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L629-L706) · [返回转换](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service_converter.go#L34-L99) |
 
 ### 4.1 调用过程说明
 
-待用自己的话说明用户操作如何经过上述环节，以及结果如何回到界面。确实在本地完成的逻辑写明本地处理。
+**保存链路。** 编辑器提交草稿，`memoService.save` 对比服务器中的原笔记并构造字段掩码。`UpdateMemo` 收到 `content` 后对新正文执行 `RebuildMemoPayload`。Markdown AST 中的合法标签经过层级展开和去重，再随正文写入 SQLite。普通正文编辑经 `applyMemoMutation` 进入事务。落库后服务端返回更新后的笔记，前端更新缓存并刷新列表和统计。 [事务入口](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L448-L486) · [SQLite 事务](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo_attachment.go#L15-L96) · [前端缓存](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoQueries.ts#L326-L388)
+
+**筛选链路。** 点击标签后的选择状态、筛选表达式构造、侧栏统计汇总都在浏览器中完成。命中集合由服务器查询。SQLite 驱动将 CEL 条件编译成 SQL，展开 `payload` 中的标签数组，对元素进行区分大小写的等值比较。B 能进入 `se` 是因为其数组已经包含独立元素 `se`。首页时间线侧栏通过 `ListUserStats` 取得可见笔记的分组计数，`useFilteredMemoStats` 在浏览器合并后交给 `TagsSection`。 [查询入口](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo.go#L118-L131) · [等值判断](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L629-L706) · [服务端统计](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/user_service_stats.go#L56-L194) · [浏览器汇总](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useFilteredMemoStats.ts#L41-L95)
 
 ### 4.2 源码链接记录
 
-固定链接应包含实际完整提交号、文件路径和原始代码行号。记录时同时保留文件名和函数名。
+本页源码链接固定到 `b40d8a7b573774c52b022c8d6537d6baf2129dc0`，标有实际路径、函数名及原始行号。运行基线见文首官方发布页。
 
 ## 五、代码标注
 
@@ -88,59 +100,90 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 原文件与函数 | 待填写 |
-| 完整提交号与原始行范围 | 待填写 |
-| 固定源码链接 | 待填写 |
-| 关键实现解决的问题 | 待填写 |
-| 与本功能的关系 | 待填写 |
+| 原文件与函数 | `core/memopayload/runner.go` · `RebuildMemoPayload` |
+| 完整提交号与原始行范围 | `b40d8a7b573774c52b022c8d6537d6baf2129dc0`，155–169 行 |
+| 固定源码链接 | [`RebuildMemoPayload`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/core/memopayload/runner.go#L155-L169) |
+| 关键实现解决的问题 | 用同一份 Markdown 解析结果同步生成标签和属性。更新时覆盖旧派生值。 |
+| 与本功能的关系 | 修改正文 `#se` 为 `#course` 后，A 的保存结果和后续筛选都基于新标签集合。 |
 
-待粘贴固定版本中的真实代码片段，并用本组中文注释解释输入、关键处理与输出。保留原逻辑便于核对。
+```go
+func RebuildMemoPayload(_ context.Context, memo *store.Memo, markdownService markdown.Service) error {
+	// UC-02 标注：输入是已装入新 Markdown 正文的笔记记录。先保证有可写的派生字段容器。
+	if memo.Payload == nil {
+		memo.Payload = &storepb.MemoPayload{}
+	}
+
+	// Use goldmark service to extract all metadata in a single pass (more efficient)
+	// UC-02 标注：一次提取标签和 Markdown 属性。解析失败时交给调用者处理。
+	data, err := markdownService.ExtractAll([]byte(memo.Content))
+	if err != nil {
+		return errors.Wrap(err, "failed to extract markdown metadata")
+	}
+
+	// UC-02 标注：用新派生结果替换旧标签与旧属性，供调用者和正文一并保存。
+	memo.Payload.Tags = data.Tags
+	memo.Payload.Property = data.Property
+	return nil
+}
+```
 
 ### ANN-UC02-02 雷区
 
 | 项目 | 内容 |
 | --- | --- |
-| 原文件与函数 | 待填写 |
-| 完整提交号与原始行范围 | 待填写 |
-| 固定源码链接 | 待填写 |
-| 边界或风险点 | 待填写 |
-| 触发条件与影响 | 待填写 |
-| 已有保护或约束 | 待填写 |
-| 验证状态 | 待核实 |
+| 原文件与函数 | `markdown/markdown.go` · `appendTagHierarchy` |
+| 完整提交号与原始行范围 | `b40d8a7b573774c52b022c8d6537d6baf2129dc0`，156–165 行 |
+| 固定源码链接 | [`appendTagHierarchy`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/markdown/markdown.go#L156-L165) |
+| 边界或风险点 | 派生数组同时包含正文中的子标签和自动展开的父标签。后续看到 `se` 时需要结合父级来源判断。 |
+| 触发条件与影响 | 保存 `#se/backend` 后，笔记会计入 `se/backend` 和 `se` 两项。即使把唯一显式写有 `#se` 的 A 改成 `#course`，父标签 `se` 仍由 B 支撑。 |
+| 已有保护或约束 | 仅按合法标签值中的 `/` 展开层级，后续对派生标签去重。查询按标签数组成员等值判断，独立标签 `se-next` 不进入 `se` 结果。 |
+| 验证状态 | 已复现的设计边界。浏览器筛选、Connect 回包和 SQLite 派生标签一致。 [请求与落库快照](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-requests.json) |
 
-待粘贴真实代码片段并加入本组中文注释。标明属于已复现问题、源码边界、设计取舍或待验证推测，按实际证据选择。
+```go
+func appendTagHierarchy(tags []string, value string) []string {
+	// UC-02 标注：输入是一条已被 Markdown 解析器识别的完整标签值。
+	for offset := 0; ; {
+		separator := strings.IndexByte(value[offset:], '/')
+		if separator < 0 {
+			// UC-02 标注：遍历完斜杠后追加完整路径。例如最后追加 se/backend。
+			return append(tags, value)
+		}
+		offset += separator + 1
+		// UC-02 标注：每遇到一个斜杠先追加当前祖先。se/backend 会额外得到 se。
+		tags = append(tags, value[:offset-1])
+	}
+}
+```
 
 ## 六、质量观察与维护候选
 
 | 项目 | 内容 |
 | --- | --- |
-| 候选名称 | 待填写 |
-| 当前行为与证据 | 待填写 |
-| 观察类型 | 待核实后填写缺陷、易用性、可维护性、性能或其他 |
-| 影响用户与发生条件 | 待填写 |
-| 期望维护后的具体行为 | 待填写 |
-| 输入、操作、输出和异常边界 | 待填写 |
-| 预计涉及模块 | 待源码确认 |
-| 完成后的检查条件 | 待填写 |
-| 实现成本、兼容性或数据影响 | 待分析 |
-| 当前状态 | 待组内评审 |
-
-先保留候选及证据。组长汇总后，入选项目在维护申请页分配 MNT 编号。
+| 候选名称 | 在侧栏标签筛选处说明父标签会包含子主题笔记 |
+| 当前行为与证据 | 侧栏标签行主要显示标签名和计数。`se` 的计数和筛选包含只写了 `#se/backend` 的 B，详见第三节与 `ANN-UC02-02`。 [标签行实现](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/AppSidebar/TagsSection.tsx#L59-L77) |
+| 观察类型 | 易用性。父级命中是现有层级语义。 |
+| 影响用户与发生条件 | 使用斜杠子标签的用户。首次点击父标签或移除最后一个显式父标签后，可能对计数与结果产生疑问。 |
+| 期望维护后的具体行为 | 为存在可见子标签的父标签行增加可悬停、可键盘聚焦读取的说明，例如「包含子标签笔记」。补充辅助技术可读文本。 |
+| 输入、操作、输出和异常边界 | 有 `se/backend` 时，聚焦或悬停 `se` 可读取说明。单独存在的 `se-next` 行不出现层级说明。改名或删除最后一个可见子标签后，提示随统计刷新。 |
+| 预计涉及模块 | `TagsSection.tsx`、树形模式组件 `TagTree`、国际化文案与侧栏组件测试。 |
+| 完成后的检查条件 | 扁平和树形模式均验证说明可读。使用第三节数据检查 `{A,B}`、`{B}`、`{C}` 的筛选结果以及修改后的 `{B}`。 |
+| 实现成本、兼容性或数据影响 | 初步评估为局部前端工作。可从已有标签集合按 `/` 推导哪些行有子标签。API、数据库和现有笔记无需迁移。 |
+| 当前状态 | 待组内评审。入选后由组长分配 MNT 编号。 |
 
 ## 七、阅读收获与待核实问题
 
 | 类型 | 具体内容 | 依据或已查到的位置 | 下一步 |
 | --- | --- | --- | --- |
-| 阅读收获 | 待填写 | 待填写 | 待填写 |
-| 待核实问题 | 待填写 | 待填写 | 待填写 |
+| 阅读收获 | 标签是由正文派生的查询字段。定位筛选行为时，应同时检查 Markdown 标签提取、层级展开和数据库成员查询。 | [`ExtractAll`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/markdown/markdown.go#L426-L513) · [`renderJSONListContains`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L514-L516) | 互审时结合 B 和 C 说明父级成员资格与近似标签的差异。 |
+| 阅读收获 | 侧栏数量和列表内容分别来自统计与列表请求。修改正文后的统计失效刷新同样需要验证。 | [`useUpdateMemo`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoQueries.ts#L326-L388) · [`useFilteredMemoStats`](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useFilteredMemoStats.ts#L41-L95) | 互审时核对修改后 `se` 的计数和命中集合。 |
+| 待核实问题 | 团队最终部署是否使用 MySQL 或 PostgreSQL，以及组内统一模块称呼和截止日期。 | 本次以 Windows 和 SQLite 实测，源码包含多个方言渲染分支。 [SQL 方言](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L629-L669) | 先与张凯硕对齐功能链路与名称。若团队采用其他数据库，在对应环境重复第三节用例。 |
 
 ## 八、互审与交付记录
 
 | 互审人 | 日期 | 发现的问题 | 负责人修正结果 | 是否通过 |
 | --- | --- | --- | --- | --- |
-| 宋佳辉 | 待填写 | 待填写 | 待填写 | 待互审 |
+| 宋佳辉 | 待实际互审 | 待记录 | 待实际修正 | 待互审 |
 
-- 与张凯硕核对功能链路和模块名称，记录确认日期。
-- 归档文件名按本页英文标题命名，放入 docs/phase-1。
-- 图片放入 docs/phase-1/assets，保留可以对应到本页的文件名。
-- 完成后在群里发送本人页面链接、待核实事项和交付状态。
+- 已按定稿前校对意见将 `scanTagSegment` 引用修正为第 97–168 行。
+- 张凯硕核对链路与模块名称的确认日期待填写。
+- 截图和请求记录已提交到团队仓库 `main` 分支的 `docs/phase-1/assets`。 [证据目录](https://github.com/LuYiRui/Memos-SE-teamwork/tree/main/docs/phase-1/assets)

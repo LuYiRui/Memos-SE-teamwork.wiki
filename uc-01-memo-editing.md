@@ -5,22 +5,22 @@
 | 负责人 | 徐铭 |
 | 互审人 | 吴政泓 |
 | 阅读与运行基线 | 26.11.0 |
-| 完整源码提交号 | 待核对 |
-| 本人运行环境 | 待填写 |
-| 当前状态 | 待负责人更新 |
+| 完整源码提交号 | `b40d8a7b573774c52b022c8d6537d6baf2129dc0` |
+| 本人运行环境 | Windows 11，官方发布二进制 `memos_26.11.0_windows_amd64.zip`（SQLite 驱动，本地监听 `http://127.0.0.1:5230`） |
+| 当前状态 | 已完成实测与源码梳理，待互审 |
 | 组内截止时间 | 待组长填写 |
-| 最后更新日期 | 待填写 |
+| 最后更新日期 | 2026-11-24 |
 
 ## 一、本页任务清单
 
-- [ ] 创建内容含 SE-EDIT-v1 的笔记，记录操作和创建请求。
-- [ ] 编辑同一条笔记为 SE-EDIT-v2，记录更新请求和结果。
-- [ ] 刷新页面确认保存状态，并核对同一条笔记的标识。
-- [ ] 观察空内容、取消编辑或保存失败等边界，按实际支持情况选择可安全验证的场景。
-- [ ] 写清实际功能与需求，保留正常场景和边界场景证据。
-- [ ] 串联界面、实际请求或本地处理、服务端、存储或返回。
-- [ ] 完成真实代码标注，分别说明要塞与雷区。
-- [ ] 提交有依据的质量观察与维护候选，填写阅读收获。
+- [x] 创建内容含 SE-EDIT-v1 的笔记，记录操作和创建请求。
+- [x] 编辑同一条笔记为 SE-EDIT-v2，记录更新请求和结果。
+- [x] 刷新页面确认保存状态，并核对同一条笔记的标识。
+- [x] 观察空内容、取消编辑或保存失败等边界，按实际支持情况选择可安全验证的场景。
+- [x] 写清实际功能与需求，保留正常场景和边界场景证据。
+- [x] 串联界面、实际请求或本地处理、服务端、存储或返回。
+- [x] 完成真实代码标注，分别说明要塞与雷区。
+- [x] 提交有依据的质量观察与维护候选，填写阅读收获。
 - [ ] 完成互审修正，向组长报告可汇总。
 
 ## 二、功能与需求还原
@@ -29,57 +29,58 @@
 
 | 项目 | 当前版本的实际行为 |
 | --- | --- |
-| 目标用户与角色 | 待填写 |
-| 业务目的 | 待填写 |
-| 操作入口 | 待填写 |
-| 前置条件 | 待填写 |
-| 输入 | 待填写 |
-| 主要操作流程 | 待填写 |
-| 输出与成功后的状态 | 待填写 |
-| 权限、异常和使用边界 | 待填写 |
-| 与其他功能或模块的关系 | 待填写 |
-
-将现有功能描述和希望新增的行为分别记录。维护建议放入第六节。
+| 目标用户与角色 | 已登录的活跃用户（`row_status = NORMAL`）。新建笔记需具备当前账号登录态；编辑已有笔记仅限笔记创建者本人或实例管理员（`access.CanManageMemo`）。 |
+| 业务目的 | 让用户能够在首页或列表卡片内快速记录新笔记，并对已保存笔记的内容、可见性、空间归属、附件、关联关系、位置或时间戳进行原地修改并持久化。 |
+| 操作入口 | 1. **新建笔记**：首页顶部的内联编辑器 `MemoEditor`（`draft={{ scope: "home", ... }}`，占位符 `Any thoughts...`），提交按钮为 `Save`（或快捷键 `Ctrl+Enter` / `Cmd+Enter`）。<br>2. **编辑笔记**：已有笔记卡片右上角更多菜单（`...`）-> `Edit`，在原卡片位置切换为 `MemoEditor`（`mode="edit"`，`frameless`），提交按钮为 `Update`，并配有 `Cancel` 按钮。 |
+| 前置条件 | 1. 实例已完成初始化并存在有效登录会话。<br>2. 编辑器处于非加载/非上传/非转写/非录音/非保存中状态。<br>3. 新建或编辑时需满足：正文非纯空（`state.content.trim()` 非空），或至少包含 1 个已关联附件/待上传本地文件，且不包含非法受管附件链接、未超出用户内容配额。 |
+| 输入 | Markdown/富文本内容（`content`）、可见性（`visibility`，默认 `PRIVATE`）、可选空间（`space`）、附件（`attachments` / `localFiles`）、引用关系（`relations`）、地理位置（`location`）及自定义创建/更新时间（`createTime` / `updateTime`）。 |
+| 主要操作流程 | 1. **新建**：用户输入内容 -> `EditorToolbar` 实时调用 `validationService.canSave` 解锁 `Save` -> 点击 `Save` 或按 `Ctrl+Enter` -> `useMemoSave` 调用 `memoService.save` -> `useCreateMemo` 发送 `POST /memos.api.MemoService/CreateMemo` -> 服务端 `CreateMemo` 校验配额与构建 Payload 后开启 SQLite 事务写入 `memo` 表 -> 返回新建 `Memo`（含服务端生成的 `name` 如 `memos/<uid>`）-> 前端更新详情缓存并失效列表缓存，清空编辑器并刷新时间线。<br>2. **编辑**：点击卡片 `Edit` -> `MemoEditorEdit` 使用已有缓存渲染 `EditSession`（不持久化本地草稿）-> 修改内容后点击 `Update` -> `useMemoSave` 先调用 `GetMemo` 拉取服务端最新副本 -> `buildUpdateMask` 逐字段比对生成最小 `updateMask` -> 若有变更则发送 `POST /memos.api.MemoService/UpdateMemo` -> 服务端校验权限、空间归属与写入策略后更新数据库 -> 前端短暂显示 `Saved`（900ms）后关闭编辑态并更新卡片展示。 |
+| 输出与成功后的状态 | 新建/更新成功后，服务端返回完整 `apipb.Memo` 对象（`200 OK`）；前端通过 TanStack Query 更新 `detail` 缓存并刷新 `lists` 缓存，使卡片在时间线中即时呈现最新内容，且刷新页面后通过 `ListMemos` 读取到同一 `name`（UID）与最新 `content`。若编辑时未改动任何字段，提示 `"No changes detected"` 并直接退出编辑态，不发送 `UpdateMemo`。 |
+| 权限、异常和使用边界 | 1. **权限控制**：未登录返回 `Unauthenticated`；非创建者且非管理员返回 `PermissionDenied`；若笔记为 `SPACE` 可见性或跨空间移动时需校验目标空间存在性及成员资格。<br>2. **空内容校验**：完全为空时 `Save`/`Update` 按钮禁用，快捷键提交提示 `"Content, attachment, or file required"`，不发请求。<br>3. **空白字符边界（实测发现）**：在富文本编辑器中输入纯空格 `"   "` 时，`Save` 按钮被激活并可通过 `Ctrl+Enter` 成功创建一条视觉上为空的笔记。<br>4. **取消编辑**：点击 `Cancel` 直接退出编辑态并丢弃本次未保存修改，不发送网络请求。 |
+| 与其他功能或模块的关系 | 依赖认证会话（`AuthContext`）、TanStack Query 缓存层（`useMemoQueries`）、附件上传与绑定（`uploadService` / `memo_attachment_service.go`）、Markdown 解析与 Payload 构建（`memopayload.RebuildMemoPayload`）、权限策略（`core/access/memo.go`）以及事件广播（`SSEHub` / Webhook / Mention 通知）。 |
 
 ## 三、实际操作与证据
 
-先写预期，再操作记录实际结果。页面建立时，下面各场景均处于待实测状态。
+测试账号：`xuming`（首次启动初始化创建的实例管理员，Role: `ADMIN`）；实例地址与版本：`http://127.0.0.1:5230`（Memos `26.11.0`）；测试日期：`2026-11-24`。
+
+> 协议说明：Memos `26.11.0` 前端与服务端之间通过 Connect-RPC over HTTP `POST` 通信（`connect-protocol-version: 1`，`content-type: application/proto` 二进制载荷），以下记录来自浏览器实测的网络监控与页面 DOM/渲染结果。
 
 | 场景 | 操作提示 | 预期结果及依据 | 实际结果 | 证据 |
 | --- | --- | --- | --- | --- |
-| 新建笔记 | 输入 SE-EDIT-v1 并保存，记录创建请求与结果 | 待填写 | 待实测 | 待补截图或请求记录 |
-| 编辑已有笔记 | 将同一条笔记改为 SE-EDIT-v2，记录更新请求 | 待填写 | 待实测 | 待补截图或请求记录 |
-| 刷新后读取 | 刷新页面，查看同一条笔记的实际保存内容 | 待填写 | 待实测 | 待补截图或请求记录 |
-| 边界验证 | 选择空内容、取消编辑等适用边界，记录真实行为 | 待填写 | 待实测 | 待补截图或请求记录 |
+| 新建笔记 | 输入 `SE-EDIT-v1` 并保存，记录创建请求与结果 | 依据 `EditorToolbar` 与 `useMemoSave`，输入非空内容后 `Save` 按钮解锁，点击后应触发 `CreateMemo` 请求并生成带唯一 `name` 的笔记卡片。 | 输入 `SE-EDIT-v1` 后 `Save` 变为可用，点击后发送 `POST /memos.api.MemoService/CreateMemo`（`200 OK`，请求 `content-length: 66`，响应 `content-length: 118`），随后触发 `ListMemos` 刷新（`200 OK`）。时间线立即渲染出内容为 `SE-EDIT-v1`、可见性 `Private` 的卡片，标识为 `memos/gSayHa8xZfhSnQtWXbRF4W`。 | ![新建笔记结果](images/uc01-create-v1.png) |
+| 编辑已有笔记 | 将同一条笔记改为 `SE-EDIT-v2`，记录更新请求 | 依据 `useMemoSave` 与 `memoService.save`，点击 `Update` 时应先通过 `GetMemo` 拉取最新服务端状态并比对 `updateMask`，再发送 `UpdateMemo` 更新内容并返回同一 `name`。 | 点击 `...` -> `Edit` 展开原地编辑器（打开时不发 `GetMemo`），修改为 `SE-EDIT-v2` 并点击 `Update` 后依次触发：`GetMemo`（`200 OK`，响应 `118` 字节）-> `UpdateMemo`（`200 OK`，请求 `69` 字节，响应 `118` 字节）-> `ListMemos`（`200 OK`）。按钮短暂显示 `Saved ✓` 后关闭编辑态，卡片内容更新为 `SE-EDIT-v2`，标识仍为 `memos/gSayHa8xZfhSnQtWXbRF4W`。 | ![编辑已有笔记结果](images/uc01-edit-v2.png) |
+| 刷新后读取 | 刷新页面，查看同一条笔记的实际保存内容 | 依据数据库持久化与 `useInfiniteMemos`，整页刷新后应通过 `ListMemos` 从 SQLite 重新读取数据，同一标识的笔记内容应保持为 `SE-EDIT-v2`。 | 执行整页刷新后，页面发送 `POST /memos.api.MemoService/ListMemos`（`200 OK`，响应 `120` 字节），时间线中仍显示 `SE-EDIT-v2`，链接标识仍为 `/memos/gSayHa8xZfhSnQtWXbRF4W`，持久化正常。 | ![刷新后读取结果](images/uc01-reload-v2.png) |
+| 边界验证 | 选择空内容、纯空格、无修改保存与取消编辑，记录真实行为 | 依据 `validationService.canSave` 与 `memoService.save`：空内容/纯空格应被拦截；无修改点击 `Update` 应提示无变更且不发 `UpdateMemo`；点击 `Cancel` 应放弃修改且不发请求。 | 1. **空内容**：`Save` 按钮禁用，按 `Ctrl+Enter` 弹出 `"Content, attachment, or file required"`，发送 `0` 次 `CreateMemo`。<br>2. **纯空格 `"   "`**：`Save` 按钮意外变为可用，按 `Ctrl+Enter` 触发 `CreateMemo`（`200 OK`，请求 `18` 字节）并生成了一条视觉空白卡片（`/memos/HYommiGN47P738z2W9EJk9`）。<br>3. **无修改点击 `Update`**：先请求 `GetMemo`（`200 OK`），随后提示 `"No changes detected"` 并关闭编辑态，未发送 `UpdateMemo`。<br>4. **修改为 `SE-EDIT-cancel-test` 后点击 `Cancel`**：发送 `0` 次请求，卡片与重新打开编辑框均保持 `SE-EDIT-v2`。 | ![无修改保存提示](images/uc01-boundary-nochange.png)<br>![空内容校验与纯空格空白卡片](images/uc01-boundary-empty-and-whitespace.png) |
 
-每个场景补充账号角色、实例与版本、测试数据、操作步骤和日期。截图应能对应到本表的一行。
-
-截图文件名建议以 uc01- 开头，上传到主仓库 docs/phase-1/assets。
-
-在 Wiki 中插图时，将 OWNER、REPO 和 BRANCH 替换为实际 GitHub 用户名、仓库名和图片所在分支。
-
-```markdown
-![操作结果](https://github.com/OWNER/REPO/blob/BRANCH/docs/phase-1/assets/uc01-result.png?raw=true)
-```
+> 上传提示：上述图片已保存在本地 `uc-01-memo-editing/assets/` 目录；推送到 GitHub 主仓库 `docs/phase-1/assets/` 后，将图片链接中的 `OWNER`、`REPO`、`BRANCH` 替换为团队仓库实际信息即可。
 
 ## 四、功能与代码的对应关系
 
-源码查找线索为 CreateMemo、UpdateMemo、MemoEditor、useMemoSave。这些名称用于定位，实际文件、函数和链路需阅读后确认。
+源码查找线索为 `CreateMemo`、`UpdateMemo`、`MemoEditor`、`useMemoSave`，以下均为在 `26.11.0`（`b40d8a7b573774c52b022c8d6537d6baf2129dc0`）中核对后的真实路径与符号。
 
 | 环节 | 实际文件 | 函数或组件 | 输入与输出 | 与下一环节的关系 | 固定源码链接 |
 | --- | --- | --- | --- | --- | --- |
-| 界面入口 | 待填写 | 待填写 | 待填写 | 待填写 | 待填写 |
-| 请求构造或本地处理 | 待填写 | 待填写 | 待填写 | 待填写 | 待填写 |
-| 服务端处理 | 待填写 | 待填写 | 待填写 | 待填写 | 待填写 |
-| 存储、查询或返回 | 待填写 | 待填写 | 待填写 | 待填写 | 待填写 |
+| 界面入口 | `web/src/pages/Home.tsx`<br>`web/src/components/MemoView/components/MemoBody.tsx`<br>`web/src/components/MemoEditor/MemoEditor.tsx`<br>`web/src/components/MemoEditor/edit/EditSession.tsx`<br>`web/src/components/MemoEditor/edit/Toolbar/EditorToolbar.tsx` | `Home` / `MemoBody`<br>`MemoEditor`<br>`EditSession`<br>`EditorToolbar` | 输入：用户键盘输入、工具栏元数据选择、`Save`/`Update`/`Cancel` 点击或 `Ctrl+Enter`。<br>输出：通过 `EditorProvider` 维护 `EditorState`，校验通过后触发 `handleSave`（即 `useMemoSave` 返回的回调）。 | `EditSession` 将 `handleSave` 同时传给 `EditorContent`（快捷键 `onSubmit`）和 `EditorToolbar`（按钮 `onSave`），触发请求构造与保存事务。 | [MemoEditor.tsx#L118-L238](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/MemoEditor.tsx#L118-L238) |
+| 请求构造或本地处理 | `web/src/components/MemoEditor/edit/services/validationService.ts`<br>`web/src/components/MemoEditor/edit/hooks/useMemoSave.ts`<br>`web/src/components/MemoEditor/edit/services/memoService.ts`<br>`web/src/hooks/useMemoQueries.ts` | `validationService.canSave`<br>`useMemoSave`<br>`memoService.save` / `buildUpdateMask`<br>`useCreateMemo` / `useUpdateMemo` | 输入：`EditorState`、`memoName`（区分新建/编辑）。<br>输出：新建时构造 `Memo` Protobuf 对象调用 `memoServiceClient.createMemo`；编辑时先 `getMemo` 再由 `buildUpdateMask` 生成 `update` 与 `FieldMask` 调用 `memoServiceClient.updateMemo`。 | 通过 Connect-RPC 客户端发起 HTTP `POST /memos.api.MemoService/CreateMemo` 或 `UpdateMemo` 请求至 Go 服务端。 | [useMemoSave.ts#L38-L189](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/hooks/useMemoSave.ts#L38-L189) |
+| 服务端处理 | `server/api/memo_service.go`<br>`server/api/memo_create_helpers.go`<br>`server/api/memo_attachment_service.go` | `APIService.CreateMemo`<br>`prepareMemoCreate`<br>`createMemoWithMutation`<br>`APIService.UpdateMemo`<br>`applyMemoMutation` | 输入：Connect-RPC 解析后的 `CreateMemoRequest` 或 `UpdateMemoRequest`（含 `UpdateMask`）。<br>输出：校验身份、限流/配额、权限（`access.CanManageMemo`）、重构 Markdown Payload（标签/属性），构造 `store.Memo` 或 `store.UpdateMemo` / `store.MemoMutation`。 | 调用存储层 `s.Store.ApplyMemoMutation`（或无内容/附件/关系变更时调用 `s.Store.UpdateMemo`）执行持久化。 | [memo_service.go#L25-L83](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L25-L83) |
+| 存储、查询或返回 | `store/memo.go`<br>`store/db/sqlite/memo.go`<br>`store/db/sqlite/memo_attachment.go` | `Store.CreateMemo`<br>`DB.ApplyMemoMutation`<br>`insertSQLiteMemo`<br>`applyMemoUpdate`<br>`DB.ListMemos` | 输入：`store.MemoMutation` 或 `store.UpdateMemo`。<br>输出：在 `BEGIN IMMEDIATE` 事务中校验写策略与防并发冲突（`CreatorID` 与 `ExpectedMemoContent`），写入 `memo` / `attachment` / `memo_relation` 表并返回 `apipb.Memo`。 | 服务端返回 `apipb.Memo` 给前端；`useCreateMemo` / `useUpdateMemo` 更新 TanStack Query 缓存并触发界面重渲染。 | [memo_attachment.go#L15-L155](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo_attachment.go#L15-L155) |
 
 ### 4.1 调用过程说明
 
-待用自己的话说明用户操作如何经过上述环节，以及结果如何回到界面。确实在本地完成的逻辑写明本地处理。
+1. **编辑态初始化（本地处理）**：用户在首页顶部通过 `MemoEditor` 进入草稿模式，或点击卡片菜单 `Edit` 通过 `MemoBody` 渲染 `MemoEditor(mode="edit")`。`MemoEditor` 使用 `useMemoByName` 直接复用列表查询中已缓存的 `Memo` 数据初始化 `EditorProvider`（编辑已有笔记时不启用本地 `localStorage` 草稿自动保存，新建笔记启用）。
+2. **输入与前端拦截（本地处理）**：用户输入时，`EditorToolbar` 订阅 `validationService.canSave(s)`。点击 `Save`/`Update` 或按 `Ctrl+Enter` 后，`useMemoSave` 再次执行 `canSave` 校验，若失败直接弹出 Toast 提示并终止，不发请求；点击 `Cancel` 则记录光标后直接回调 `onCancel` 关闭编辑态。
+3. **差异比对与请求发送（前后端交互）**：通过校验后，`memoService.save` 先上传本地待传文件；若是新建则直接构造 `Memo` 调用 `CreateMemo`；若是编辑则先调用 `GetMemo` 获取服务端当前最新副本，经 `buildUpdateMask` 逐字段比较，若 `mask.size === 0` 则不发 `UpdateMemo` 并提示 `"No changes detected"`，否则仅将变更字段与 `updateMask` 发送给 `UpdateMemo`。
+4. **服务端校验、原子落库与返回**：Go 服务端 `APIService.CreateMemo` / `UpdateMemo` 完成鉴权（`fetchCurrentUser`、`access.CanManageMemo`）、配额检查、空间与可见性联合校验以及 `memopayload.RebuildMemoPayload`（解析标签、任务列表等衍生结构）后，通过 `DB.ApplyMemoMutation` 在 SQLite `BEGIN IMMEDIATE` 事务中原子写入 `memo` 及其附件、引用关系，并发送 SSE 与 Webhook 通知，最终将最新 `apipb.Memo` 返回前端。前端在 `onSuccess` 中更新 `detail` 缓存并失效 `lists` 缓存，使时间线立即刷新。
 
 ### 4.2 源码链接记录
 
-固定链接应包含实际完整提交号、文件路径和原始代码行号。记录时同时保留文件名和函数名。
+- `web/src/components/MemoEditor/MemoEditor.tsx` — `MemoEditor`、`MemoEditorView`、`MemoEditorEdit`、`MemoEditorDraft`、`EditingSession`（`L118-L238`）：https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/MemoEditor.tsx#L118-L238
+- `web/src/components/MemoEditor/edit/hooks/useMemoSave.ts` — `useMemoSave`（`L38-L189`）：https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/hooks/useMemoSave.ts#L38-L189
+- `web/src/components/MemoEditor/edit/services/memoService.ts` — `buildUpdateMask`、`memoService.save`（`L21-L139`）：https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/services/memoService.ts#L21-L139
+- `web/src/components/MemoEditor/edit/services/validationService.ts` — `validationService.canSave`（`L11-L56`）：https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/services/validationService.ts#L11-L56
+- `web/src/hooks/useMemoQueries.ts` — `useCreateMemo`、`useUpdateMemo`（`L304-L388`）：https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoQueries.ts#L304-L388
+- `server/api/memo_service.go` — `APIService.CreateMemo`（`L25-L83`）、`APIService.UpdateMemo`（`L287-L487`）：https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L287-L487
+- `store/db/sqlite/memo_attachment.go` — `DB.ApplyMemoMutation`（`L15-L155`）、`applyMemoUpdate`（`L191-L234`）：https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo_attachment.go#L15-L155
 
 ## 五、代码标注
 
@@ -87,51 +88,128 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 原文件与函数 | 待填写 |
-| 完整提交号与原始行范围 | 待填写 |
-| 固定源码链接 | 待填写 |
-| 关键实现解决的问题 | 待填写 |
-| 与本功能的关系 | 待填写 |
+| 原文件与函数 | `web/src/components/MemoEditor/edit/services/memoService.ts` — `buildUpdateMask`、`memoService.save` |
+| 完整提交号与原始行范围 | `b40d8a7b573774c52b022c8d6537d6baf2129dc0`，`L21-L85`、`L112-L123` |
+| 固定源码链接 | [memoService.ts#L21-L123](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/services/memoService.ts#L21-L123) |
+| 关键实现解决的问题 | 在保存编辑前先向服务端获取最新快照再按字段生成最小 `updateMask`：1）避免前端仅靠陈旧列表缓存做全量覆盖；2）当用户未实际修改任何字段时自动识别为空变更并拦截无效 `UpdateMemo` 请求；3）将 `space` 与 `visibility` 变更绑定校验，防止跨空间移动时泄漏空间专属可见性。 |
+| 与本功能的关系 | 是 UC-01“编辑已有笔记”与“无修改边界”的核心调度逻辑，直接决定了何时发送 `UpdateMemo` 以及发送哪些字段。 |
 
-待粘贴固定版本中的真实代码片段，并用本组中文注释解释输入、关键处理与输出。保留原逻辑便于核对。
+```ts
+function buildUpdateMask(
+  prevMemo: Memo,
+  state: EditorState,
+  allAttachments: typeof state.metadata.attachments,
+): { mask: Set<string>; patch: Partial<Memo> } {
+  // 初始化待更新字段掩码集合与最小补丁对象，固定携带资源标识 name
+  const mask = new Set<string>();
+  const patch: Partial<Memo> = {
+    name: prevMemo.name,
+    content: state.content,
+  };
+
+  // 逐项比对正文、可见性、空间归属、附件、引用关系与位置，仅将实际变化的字段加入 mask
+  if (!isEqual(state.content, prevMemo.content)) {
+    mask.add("content");
+    patch.content = state.content;
+  }
+  if (!isEqual(state.metadata.visibility, prevMemo.visibility)) {
+    mask.add("visibility");
+    patch.visibility = state.metadata.visibility;
+  }
+  // 空间归属变化时必须同时携带 visibility，确保服务端能够联合校验空间与可见性约束
+  if ((state.metadata.space || undefined) !== (prevMemo.space || undefined)) {
+    mask.add("space");
+    mask.add("visibility");
+    patch.space = state.metadata.space ?? "";
+    patch.visibility = state.metadata.visibility;
+  }
+  if (!isEqual(allAttachments, prevMemo.attachments)) {
+    mask.add("attachments");
+    patch.attachments = toAttachmentReferences(allAttachments);
+  }
+  const previousReferenceRelations = getEditorReferenceRelations(prevMemo.relations, prevMemo.name);
+  const nextReferenceRelations = getEditorReferenceRelations(state.metadata.relations, prevMemo.name);
+  if (!isEqual(nextReferenceRelations, previousReferenceRelations)) {
+    mask.add("relations");
+    patch.relations = nextReferenceRelations;
+  }
+  if (!isEqual(state.metadata.location, prevMemo.location)) {
+    mask.add("location");
+    patch.location = state.metadata.location;
+  }
+
+  // 内容、附件、关系或位置任一变更时，自动追加 update_time 刷新更新时间
+  if (["content", "attachments", "relations", "location"].some((key) => mask.has(key))) {
+    mask.add("update_time");
+  }
+  // ...（自定义 create_time / update_time 比对省略）
+  return { mask, patch };
+}
+
+    // 2. Update existing memo
+    if (options.memoName) {
+      // 先通过 GetMemo 拉取服务端最新实体，避免基于过期缓存误判差异
+      const prevMemo = await operations.getMemo(options.memoName);
+      const { mask, patch } = buildUpdateMask(prevMemo, state, allAttachments);
+
+      // 若掩码集合为空，直接返回 hasChanges: false，由上层提示并跳过 UpdateMemo RPC
+      if (mask.size === 0) {
+        return { memoName: prevMemo.name, hasChanges: false };
+      }
+
+      const memo = await operations.updateMemo(patch, Array.from(mask));
+      return { memoName: memo.name, hasChanges: true, moved: mask.has("space") };
+    }
+```
 
 ### ANN-UC01-02 雷区
 
 | 项目 | 内容 |
 | --- | --- |
-| 原文件与函数 | 待填写 |
-| 完整提交号与原始行范围 | 待填写 |
-| 固定源码链接 | 待填写 |
-| 边界或风险点 | 待填写 |
-| 触发条件与影响 | 待填写 |
-| 已有保护或约束 | 待填写 |
-| 验证状态 | 待核实 |
+| 原文件与函数 | `web/src/components/MemoEditor/edit/services/validationService.ts` — `validationService.canSave`<br>对照：`server/api/memo_create_helpers.go` — `prepareMemoCreate` |
+| 完整提交号与原始行范围 | `b40d8a7b573774c52b022c8d6537d6baf2129dc0`，`validationService.ts:L12-L21`、`memo_create_helpers.go:L42-L67` |
+| 固定源码链接 | [validationService.ts#L12-L21](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/services/validationService.ts#L12-L21) |
+| 边界或风险点 | **已复现问题 + 源码边界**：1）前端虽然写了 `!state.content.trim()`，但在富文本编辑器中输入纯空格 `"   "` 时，`Save` 按钮在实测中变为可用并成功提交（推测富文本序列化输出了转义空格或非空白 Markdown 节点导致 `trim()` 未命中）；2）服务端 `prepareMemoCreate` 仅检查配额 `checkMemoContentQuota`（上限），**未做非空校验**，导致空白或纯空格内容一旦绕过前端即可直接落库生成空白笔记卡片。 |
+| 触发条件与影响 | 用户在编辑器中仅输入空格 `"   "` 后点击 `Save` 或按 `Ctrl+Enter`，会直接触发 `CreateMemo`（`200 OK`）并在时间线生成一条高度极窄、内容空白的笔记卡片（实测生成 `/memos/HYommiGN47P738z2W9EJk9`），污染时间线。 |
+| 已有保护或约束 | 仅在前端 `validationService.canSave` 中存在基于 `state.content.trim()` 与附件数量的校验；后端 `prepareMemoCreate` 与 `UpdateMemo` 对 `content` 均无最小有效内容校验。 |
+| 验证状态 | 已实测复现（见第三节边界验证 `4a` 证据截图） |
 
-待粘贴真实代码片段并加入本组中文注释。标明属于已复现问题、源码边界、设计取舍或待验证推测，按实际证据选择。
+```ts
+export const validationService = {
+  canSave(state: EditorState): ValidationResult {
+    // 正在加载初始内容时禁止保存
+    if (state.ui.isLoading.loading) {
+      return { valid: false, reason: "editor.validation.loading-content" };
+    }
+
+    // 仅在前端检查 trim() 后是否为空：当富文本序列化保留了非空白占位/转义字符时，
+    // 纯空格输入会绕过此处拦截，且后端 CreateMemo 未做兜底空内容校验，最终落库为空白卡片。
+    if (!state.content.trim() && state.metadata.attachments.length === 0 && state.localFiles.length === 0) {
+      return { valid: false, reason: "editor.validation.content-required" };
+    }
+```
 
 ## 六、质量观察与维护候选
 
 | 项目 | 内容 |
 | --- | --- |
-| 候选名称 | 待填写 |
-| 当前行为与证据 | 待填写 |
-| 观察类型 | 待核实后填写缺陷、易用性、可维护性、性能或其他 |
-| 影响用户与发生条件 | 待填写 |
-| 期望维护后的具体行为 | 待填写 |
-| 输入、操作、输出和异常边界 | 待填写 |
-| 预计涉及模块 | 待源码确认 |
-| 完成后的检查条件 | 待填写 |
-| 实现成本、兼容性或数据影响 | 待分析 |
+| 候选名称 | 纯空格/空白笔记防呆校验缺失（前后端一致校验） |
+| 当前行为与证据 | 在 `26.11.0` 实测中，完全为空时 `Save` 禁用且 `Ctrl+Enter` 提示 `"Content, attachment, or file required"`；但输入 `"   "`（纯空格）后 `Save` 按钮变为可用，按 `Ctrl+Enter` 发送 `POST /memos.api.MemoService/CreateMemo` 返回 `200 OK`，时间线出现空白卡片（`/memos/HYommiGN47P738z2W9EJk9`）。 |
+| 观察类型 | 缺陷 / 易用性 |
+| 影响用户与发生条件 | 所有可新建或编辑笔记的用户；在误触空格键后按 `Ctrl+Enter` 或点击 `Save`/`Update` 时触发。 |
+| 期望维护后的具体行为 | 输入纯空格或不可见空白字符且无附件时，`Save`/`Update` 按钮应保持禁用状态；若通过快捷键提交，应统一拦截并提示 `"Content, attachment, or file required"`；服务端在无附件时也应拒绝纯空白内容的创建/更新请求（`InvalidArgument`）。 |
+| 输入、操作、输出和异常边界 | 输入：仅含空格/换行/零宽空白的 `content` 且 `attachments` 与 `localFiles` 均为空。输出：前端阻止提交并给出 Toast；若直接调用 API 传入纯空白且无附件，服务端返回 `codes.InvalidArgument`。需注意：若笔记带有至少 1 个附件，允许正文为空或空白，不应误杀。 |
+| 预计涉及模块 | `web/src/components/MemoEditor/edit/services/validationService.ts`、`web/src/components/MemoEditor/MemoMarkdown.tsx`（或底层编辑器序列化）、`server/api/memo_create_helpers.go`、`server/api/memo_service.go` |
+| 完成后的检查条件 | 1）在富文本与源码两种模式下输入 `"   "`，`Save` 保持禁用且 `Ctrl+Enter` 弹出校验提示、不发网络请求；2）带附件但正文为空时仍可正常保存；3）服务端单元测试覆盖无附件纯空白 `CreateMemo`/`UpdateMemo` 返回 `InvalidArgument`。 |
+| 实现成本、兼容性或数据影响 | 改动范围小（前后端各增加规范化空白判断函数），对历史已存在的空白笔记数据无破坏性影响，向后兼容。 |
 | 当前状态 | 待组内评审 |
-
-先保留候选及证据。组长汇总后，入选项目在维护申请页分配 MNT 编号。
 
 ## 七、阅读收获与待核实问题
 
 | 类型 | 具体内容 | 依据或已查到的位置 | 下一步 |
 | --- | --- | --- | --- |
-| 阅读收获 | 待填写 | 待填写 | 待填写 |
-| 待核实问题 | 待填写 | 待填写 | 待填写 |
+| 阅读收获 | 1. **按需懒加载与缓存复用**：`MemoEditor` 将重型编辑会话 `EditSession` 拆分为异步 chunk 懒加载，编辑态复用 `useMemoByName` 缓存立即渲染。<br>2. **最小差异更新与写事务保护**：前端通过 `GetMemo + buildUpdateMask` 精准计算变更字段；后端 `DB.ApplyMemoMutation` 使用 SQLite `BEGIN IMMEDIATE` 事务并校验 `ExpectedMemoContent` 防止并发覆盖。 | `web/src/components/MemoEditor/MemoEditor.tsx`、`web/src/components/MemoEditor/edit/services/memoService.ts`、`store/db/sqlite/memo_attachment.go` | 在后续复现或维护任务中沿用其 `UpdateMask` 与事务校验模式。 |
+| 待核实问题 | 1. 纯空格 `"   "` 在富文本模式下被序列化成何种具体字符串（如 `&nbsp;` 或其他转义），导致 `state.content.trim()` 未命中。<br>2. 编辑保存失败（如网络断开或服务端返回错误）时，`keepUploadedFiles()` 对已上传附件的恢复交互表现。 | `web/src/components/MemoEditor/MemoMarkdown.tsx`、`web/src/components/MemoEditor/edit/hooks/useMemoSave.ts#L73-L84` | 后续可补充源码模式对照测试与断网/错误注入实测。 |
 
 ## 八、互审与交付记录
 
@@ -140,6 +218,6 @@
 | 吴政泓 | 待填写 | 待填写 | 待填写 | 待互审 |
 
 - 与张凯硕核对功能链路和模块名称，记录确认日期。
-- 归档文件名按本页英文标题命名，放入 docs/phase-1。
-- 图片放入 docs/phase-1/assets，保留可以对应到本页的文件名。
+- 归档文件名按本页英文标题命名（`uc-01-memo-editing.md`），放入 `docs/phase-1`。
+- 图片放入 `docs/phase-1/assets`，保留可以对应到本页的文件名（`uc01-*.png`）。
 - 完成后在群里发送本人页面链接、待核实事项和交付状态。

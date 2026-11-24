@@ -215,7 +215,15 @@ export const validationService = {
 
 | 互审人 | 日期 | 发现的问题 | 负责人修正结果 | 是否通过 |
 | --- | --- | --- | --- | --- |
-| 吴政泓 | 待填写 | 待填写 | 待填写 | 待互审 |
+| 吴政泓 | 2026-11-24 | 独立复测通过新建、编辑、刷新及取消。需补入纯空格请求的实际正文，收窄并发保护说明，并拆分第 4.2 节源码链接。 | 待负责人徐铭按下列意见修订。 | 待修订后复核 |
+
+### 吴政泓互审意见
+
+在 Windows、SQLite 的独立实例上用 Memos `26.11.0` 复测。新建后编辑再刷新，始终读取到同一个 `name` 和更新后的正文。更新请求掩码包含 `content` 和 `update_time`。无改动点击 Update 仅发出 `GetMemo`，取消编辑未发送更新请求，空正文未发送创建请求。
+
+1. **第三、五、六、七节的纯空格证据。** 在富文本模式连续按三次空格再按 Ctrl+Enter，`CreateMemo` 返回 200。解码后的 `Memo.content` 为 `&#32; &#32;\n`，其中 `\n` 表示末尾换行。源码模式下同样输入三个空格，Save 保持禁用。请用实测的序列化值更新「推测」及待核实项，并在维护候选的验收条件中覆盖这种实体形式。 [前端保存校验](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/services/validationService.ts#L12-L21)
+2. **第五、七节的并发保护。** `ExpectedMemoContent` 来自本次 `UpdateMemo` 处理时服务端读到的正文。SQLite 在事务中与当前数据库正文比对，保护范围限于服务端读取与事务校验之间。请据此收窄「防止并发覆盖」的表述。编辑器打开后、提交前发生其他保存的情况，可列为待验证。 [服务端读取](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L287-L303) · [构造事务输入](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_attachment_service.go#L228-L243) · [SQLite 比对](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo_attachment.go#L67-L84)
+3. **第 4.2 节的固定链接。** 同一条记录中的 `CreateMemo` 和 `applyMemoUpdate` 目前分别链接到了 `UpdateMemo` 和 `ApplyMemoMutation` 的行段。请为两个函数各自补上准确的定位链接。 [CreateMemo](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L25-L83) · [applyMemoUpdate](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo_attachment.go#L191-L234)
 
 - 与张凯硕核对功能链路和模块名称，记录确认日期。
 - 归档文件名按本页英文标题命名（`uc-01-memo-editing.md`），放入 `docs/phase-1`。

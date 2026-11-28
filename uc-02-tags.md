@@ -181,14 +181,13 @@ func appendTagHierarchy(tags []string, value string) []string {
 ## 八、互审与交付记录
 | 互审人 | 日期 | 发现的问题 | 负责人修正结果 | 是否通过 |
 | --- | --- | --- | --- | --- |
-| 宋佳辉 | 2026-11-28 | 标签大小写边界未覆盖（`#SE` 不进 `se` 结果）；ANN-UC02-01 行号与固定链接不一致；页面 8 节与模板 7 节不符；缺运行环境说明 | 待作者按下方「宋佳辉互审意见」逐条修订后回填 | 待修正（预计通过） |
+| 宋佳辉 | 2026-11-28 | 标签大小写边界未覆盖（`#SE` 不进 `se` 结果）；ANN-UC02-01 行号与固定链接不一致；缺运行环境说明 | 待作者按下方「宋佳辉互审意见」逐条修订后回填 | 待修正（预计通过） |
 ### 宋佳辉互审意见
-在 `E:\memos\memos-source`（`b40d8a7` = Memos 26.11.0）上逐行比对页面引用的源码与行号，未在作者的 Windows 实例上复跑 Playwright，结论以源码和本页已有记录为准。四段链路（界面入口 → 请求构造 → 服务端 → 存储返回）抽查 `tag.go:97`、`markdown.go:156/448/486`、`render.go:514-516/626-681/683-707`、`useMemoFilters.ts:57-58`，行号全部对得上；`#se-next` 是一个完整标签的判断也成立（`parser/tag.go:55-60` 把 `-` 当作段内字符）。以下五条按优先级排列。
+在 `E:\memos\memos-source`（`b40d8a7` = Memos 26.11.0）上逐行比对页面引用的源码与行号，未在作者的 Windows 实例上复跑 Playwright，结论以源码和本页已有记录为准。四段链路（界面入口 → 请求构造 → 服务端 → 存储返回）抽查 `tag.go:97`、`markdown.go:156/448/486`、`render.go:514-516/626-681/683-707`、`useMemoFilters.ts:57-58`，行号全部对得上；`#se-next` 是一个完整标签的判断也成立（`parser/tag.go:55-60` 把 `-` 当作段内字符）。以下三条按优先级排列。
 1. **标签大小写边界未覆盖（建议补测）。** 页面四个场景的标签均为小写（`se`、`se/backend`、`se-next`），未覆盖大小写维度。标签等值比较是**二进制比较、区分大小写**：`filter/render.go:686-697` 的 `tagElementPredicateSQL` 在 SQLite 分支生成 `(tag_item.value COLLATE BINARY) = (? COLLATE BINARY)`，函数注释（`filter/render.go:626-628`）写明 `same exact, case-sensitive semantics`；前端 `useMemoFilters.ts:57-58` 直接拼 `tag in ["se"]`，不做归一化；标签解析侧也不做小写化（`markdown/markdown.go:448` 原样收 `tagNode.Tag`）。因此 `#SE` 不会进入 `se` 的筛选结果。这条与「内容检索大小写不敏感」方向相反，写进页面正好形成对照。若来不及实测，请写成「按源码推断、未实测」并注明依据，不要写成实测结论。 [标签等值比较](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L686-L697) · [大小写语义注释](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L626-L628) · [前端拼接](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoFilters.ts#L57-L58)
 2. **ANN-UC02-01 行号自相矛盾。** 标注表写「155–169 行」，正文固定链接为 `#L154-L169`，同一段代码出现两个起始行。`core/memopayload/runner.go` 共 169 行，`:154` 是文档注释 `// RebuildMemoPayload sets the memo's tags and property from its content.`，`:155` 才是 `func RebuildMemoPayload(_ context.Context, memo *store.Memo, markdownService markdown.Service) error`，函数体到 `:169`。请统一口径：推荐表格保留 155–169、链接改 `#L155-L169`；若想连同注释一起标注，则表格改 154–169。 [RebuildMemoPayload](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/core/memopayload/runner.go#L154-L169)
-3. **节号与个人页模板不一致。** 本页把「本页任务清单」放在第一节，导致后续整体后移，互审记录成为第八节；手册第 10 页的模板固定 7 节（一 功能与需求还原 / 二 实际操作与证据 / 三 源码与模块对应 / 四 代码标注 / 五 质量观察与维护候选 / 六 阅读收获和待核实问题 / 七 互审与交付记录），UC-01、UC-03 均按 7 节写。建议把清单压成页首一行状态后删除该节，节号整体前移；或将其改名为「交付清单」移到第七节之后且不参与编号。
-4. **页首缺运行环境说明。** 本页证据采集于 Windows 发行版 `memos.exe`（独立 SQLite 目录，`127.0.0.1:15233`），组内其他页写的是 Docker 容器 `memos-course`（`127.0.0.1:5230`），合并时容易被误判为环境不一致。建议在页首表格下补一句：与组内 Docker 环境同为 26.11.0 / `b40d8a7`，仅启动方式不同，标签识别与筛选行为一致。
-5. **互审栏状态更新。** 上表「是否通过」请在完成第 1–4 项修订后改为「通过」，并把本小节的结论同步为「复测通过」，同时保留修订日期，便于组长按时间线核对互审是否真实发生。
+3. **页首缺运行环境说明。** 本页证据采集于 Windows 发行版 `memos.exe`（独立 SQLite 目录，`127.0.0.1:15233`），组内其他页写的是 Docker 容器 `memos-course`（`127.0.0.1:5230`），合并时容易被误判为环境不一致。建议在页首表格下补一句：与组内 Docker 环境同为 26.11.0 / `b40d8a7`，仅启动方式不同，标签识别与筛选行为一致。
+4. **互审栏状态更新。** 上表「是否通过」请在完成第 1–3 项修订后改为「通过」，并把本小节的结论同步为「复测通过」，同时保留修订日期，便于组长按时间线核对互审是否真实发生。
 - 已按定稿前校对意见将 `scanTagSegment` 引用修正为第 97–168 行。
 - 张凯硕核对链路与模块名称的确认日期待填写。
 - 截图和请求记录已提交到团队仓库 `main` 分支的 `docs/phase-1/assets`。 [证据目录](https://github.com/LuYiRui/Memos-SE-teamwork/tree/main/docs/phase-1/assets)

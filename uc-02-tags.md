@@ -7,9 +7,11 @@
 | 阅读与运行基线 | Memos `26.11.0`，[官方发布页](https://github.com/usememos/memos/releases/tag/26.11.0) |
 | 完整源码提交号 | [`b40d8a7b573774c52b022c8d6537d6baf2129dc0`](https://github.com/usememos/memos/commit/b40d8a7b573774c52b022c8d6537d6baf2129dc0) |
 | 本次运行环境 | Windows x64（24H2），Chrome 157.0.8103.80，Memos 官方 Windows 发行版，SQLite，私有实例 |
-| 当前状态 | 四类场景实测通过，报告与证据已发布，待互审 |
+| 当前状态 | 已按互审意见修订，复测通过 |
 | 组内截止时间 | 待组长填写 |
-| 最后更新日期 | 2026-11-22（UTC+8） |
+| 最后更新日期 | 2026-11-28（UTC+8） |
+
+原始证据采集于 Windows 发行版 `memos.exe`（`127.0.0.1:15233`），大小写补测使用独立的 Windows 实例（`127.0.0.1:15235`）。组内 Docker 容器 `memos-course`（`127.0.0.1:5230`）与本页均采用 Memos `26.11.0`（`b40d8a7`）和 SQLite。两种启动方式使用相同的标签识别与筛选源码。本页的运行证据均来自 Windows 实例。 [组内 Docker 环境记录](https://github.com/LuYiRui/Memos-SE-teamwork/wiki/uc-03-search)
 
 ## 一、本页任务清单
 
@@ -75,13 +77,29 @@ New-Item -ItemType Directory -Force .\uc02-data
 
 请求记录保留实际 POST 路径、HTTP 状态及从 Protobuf 请求与响应解码的相关字段。`ListMemos` 的筛选条件同时带账号范围，例如 `((creator == "users/uc02review")) && ((tag in ["se"]))`。`UpdateMemo` 的 `updateMask` 含 `content`，可按相同资源名对照创建与更新返回。`ListUserStats` 的标签计数与刷新后的界面一致。`sqliteAfterReload` 列出验证结束后只读核对的持久化正文和派生标签。 [浏览器请求与数据库快照](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc02-requests.json)
 
+### 大小写边界补测（2026-11-28）
+
+在独立的 Windows SQLite 测试实例 `127.0.0.1:15235` 中，用 Chrome 和管理员测试账号 `uc02case` 创建两条私有笔记。分别点击侧栏的 `se` 和 `SE`，核对界面与解码后的 Connect 回包。
+
+| 样本 | 正文 | `CreateMemo` 回包的 `tags` |
+| --- | --- | --- |
+| 小写 | `UC02-CASE-A #se` | `["se"]` |
+| 大写 | `UC02-CASE-F #SE` | `["SE"]` |
+
+| 操作 | 预期 | 界面与 `ListMemos` 实测 |
+| --- | --- | --- |
+| 点击 `se` | 只命中小写样本 | HTTP 200，筛选条件含 `tag in ["se"]`，仅返回 `UC02-CASE-A #se`（`memos/ASEtiND9DTKTuN5cwtbL3n`）。 |
+| 点击 `SE` | 只命中大写样本 | HTTP 200，筛选条件含 `tag in ["SE"]`，仅返回 `UC02-CASE-F #SE`（`memos/fPigwKV2utjY3UJYHXZ4WH`）。 |
+
+标签解析保留原有大小写，前端传入所选标签值，SQLite 分支用 `COLLATE BINARY` 比较标签元素。因此 `#SE` 不会进入 `se` 的筛选结果。正文搜索 `content.contains(...)` 使用不区分大小写的 `foldedLike`，适用于正文匹配。 [标签提取](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/markdown/markdown.go#L447-L449) · [前端筛选](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoFilters.ts#L57-L58) · [标签等值比较](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L683-L697) · [正文匹配](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L550-L557) · [大小写折叠](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L578-L596)
+
 ## 四、功能与代码的对应关系
 
 | 环节 | 实际文件 | 函数或组件 | 输入与输出 | 与下一环节的关系 | 固定源码链接 |
 | --- | --- | --- | --- | --- | --- |
 | 界面入口 | `web/src/pages/Home.tsx`、`web/src/components/AppSidebar/TagsSection.tsx`、`web/src/components/MemoEditor/view/useTagNavigation.ts` | `Home`、`TagsSection` 的 `handleTagClick`、`useTagNavigation` | 点击标签得到 `tagSearch` 条件。点同一个标签可清除，点另一个可切换。 | 更新筛选上下文，首页重新计算列表条件。 | [首页](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/pages/Home.tsx#L21-L75) · [侧栏](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/AppSidebar/TagsSection.tsx#L81-L102) · [正文](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/view/useTagNavigation.ts#L11-L30) |
 | 请求构造 | `web/src/hooks/useMemoFilters.ts`、`web/src/hooks/useMemoQueries.ts`、`web/src/components/MemoEditor/edit/services/memoService.ts` | `buildMemoFilter`、`useInfiniteMemos`、`memoService.save`、`buildUpdateMask`、`useUpdateMemo` | 标签值变为 `tag in ["se"]`。修改正文时生成含 `content` 的字段掩码和新正文。 | 调用 Connect 的 `ListMemos`、`CreateMemo` 或 `UpdateMemo`。 | [列表条件](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoFilters.ts#L31-L90) · [列表请求](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoQueries.ts#L250-L269) · [保存差异](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/services/memoService.ts#L21-L47) · [保存分流](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/services/memoService.ts#L96-L138) · [更新请求](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoQueries.ts#L326-L388) |
-| 服务端处理 | `server/api/memo_service.go`、`core/memopayload/runner.go`、`markdown/markdown.go` | `CreateMemo`、`UpdateMemo`、`ListMemos`、`RebuildMemoPayload`、`ExtractAll` | 正文解析为标签及属性。列表请求产生带访问范围、筛选条件和分页参数的 `FindMemo`。 | 写入 `Content` 和 `Payload`，或把查询条件交给 Store。 | [创建](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L25-L82) · [更新](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L375-L396) · [重建](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/core/memopayload/runner.go#L154-L169) · [查询](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L85-L148) |
+| 服务端处理 | `server/api/memo_service.go`、`core/memopayload/runner.go`、`markdown/markdown.go` | `CreateMemo`、`UpdateMemo`、`ListMemos`、`RebuildMemoPayload`、`ExtractAll` | 正文解析为标签及属性。列表请求产生带访问范围、筛选条件和分页参数的 `FindMemo`。 | 写入 `Content` 和 `Payload`，或把查询条件交给 Store。 | [创建](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L25-L82) · [更新](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L375-L396) · [重建](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/core/memopayload/runner.go#L155-L169) · [查询](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service.go#L85-L148) |
 | 存储、查询与返回 | `store/db/sqlite/memo.go`、`store/db/sqlite/memo_attachment.go`、`filter/render.go`、`server/api/memo_service_converter.go` | `insertSQLiteMemo`、`applyMemoUpdate`、SQLite `ListMemos`、`renderTagInList`、`renderTagComprehension`、`convertMemoFromStoreWithCreators` | 正文和标签 payload 序列化入库。查询展开 JSON 标签数组并对元素做等值判断。响应由 payload 填充 `Memo.tags`。 | 前端用 `memos` 刷新列表，统计请求更新侧栏计数。 | [新增落库](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo.go#L34-L68) · [更新落库](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo_attachment.go#L191-L233) · [列表查询](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/db/sqlite/memo.go#L118-L133) · [标签 SQL](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L629-L706) · [返回转换](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_service_converter.go#L34-L99) |
 
 ### 4.1 调用过程说明
@@ -181,13 +199,15 @@ func appendTagHierarchy(tags []string, value string) []string {
 ## 八、互审与交付记录
 | 互审人 | 日期 | 发现的问题 | 负责人修正结果 | 是否通过 |
 | --- | --- | --- | --- | --- |
-| 宋佳辉 | 2026-11-28 | 标签大小写边界未覆盖（`#SE` 不进 `se` 结果）；ANN-UC02-01 行号与固定链接不一致；缺运行环境说明 | 待作者按下方「宋佳辉互审意见」逐条修订后回填 | 待修正（预计通过） |
+| 宋佳辉 | 2026-11-28 | 标签大小写边界未覆盖（`#SE` 不进 `se` 结果）；ANN-UC02-01 行号与固定链接不一致；缺运行环境说明 | 2026-11-28 已完成三项修订。第三节补测 `#se` 和 `#SE`，核对界面与请求回包。`RebuildMemoPayload` 链接统一为第 155–169 行。页首补充 Windows 与组内 Docker 的基线说明。 | 通过 |
 ### 宋佳辉互审意见
 在 `E:\memos\memos-source`（`b40d8a7` = Memos 26.11.0）上逐行比对页面引用的源码与行号，未在作者的 Windows 实例上复跑 Playwright，结论以源码和本页已有记录为准。四段链路（界面入口 → 请求构造 → 服务端 → 存储返回）抽查 `tag.go:97`、`markdown.go:156/448/486`、`render.go:514-516/626-681/683-707`、`useMemoFilters.ts:57-58`，行号全部对得上；`#se-next` 是一个完整标签的判断也成立（`parser/tag.go:55-60` 把 `-` 当作段内字符）。以下三条按优先级排列。
 1. **标签大小写边界未覆盖（建议补测）。** 页面四个场景的标签均为小写（`se`、`se/backend`、`se-next`），未覆盖大小写维度。标签等值比较是**二进制比较、区分大小写**：`filter/render.go:686-697` 的 `tagElementPredicateSQL` 在 SQLite 分支生成 `(tag_item.value COLLATE BINARY) = (? COLLATE BINARY)`，函数注释（`filter/render.go:626-628`）写明 `same exact, case-sensitive semantics`；前端 `useMemoFilters.ts:57-58` 直接拼 `tag in ["se"]`，不做归一化；标签解析侧也不做小写化（`markdown/markdown.go:448` 原样收 `tagNode.Tag`）。因此 `#SE` 不会进入 `se` 的筛选结果。这条与「内容检索大小写不敏感」方向相反，写进页面正好形成对照。若来不及实测，请写成「按源码推断、未实测」并注明依据，不要写成实测结论。 [标签等值比较](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L686-L697) · [大小写语义注释](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/filter/render.go#L626-L628) · [前端拼接](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoFilters.ts#L57-L58)
 2. **ANN-UC02-01 行号自相矛盾。** 标注表写「155–169 行」，正文固定链接为 `#L154-L169`，同一段代码出现两个起始行。`core/memopayload/runner.go` 共 169 行，`:154` 是文档注释 `// RebuildMemoPayload sets the memo's tags and property from its content.`，`:155` 才是 `func RebuildMemoPayload(_ context.Context, memo *store.Memo, markdownService markdown.Service) error`，函数体到 `:169`。请统一口径：推荐表格保留 155–169、链接改 `#L155-L169`；若想连同注释一起标注，则表格改 154–169。 [RebuildMemoPayload](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/core/memopayload/runner.go#L154-L169)
 3. **页首缺运行环境说明。** 本页证据采集于 Windows 发行版 `memos.exe`（独立 SQLite 目录，`127.0.0.1:15233`），组内其他页写的是 Docker 容器 `memos-course`（`127.0.0.1:5230`），合并时容易被误判为环境不一致。建议在页首表格下补一句：与组内 Docker 环境同为 26.11.0 / `b40d8a7`，仅启动方式不同，标签识别与筛选行为一致。
 4. **互审栏状态更新。** 上表「是否通过」请在完成第 1–3 项修订后改为「通过」，并把本小节的结论同步为「复测通过」，同时保留修订日期，便于组长按时间线核对互审是否真实发生。
+**修订结论（2026-11-28）** 复测通过。
+
 - 已按定稿前校对意见将 `scanTagSegment` 引用修正为第 97–168 行。
 - 张凯硕核对链路与模块名称的确认日期待填写。
 - 截图和请求记录已提交到团队仓库 `main` 分支的 `docs/phase-1/assets`。 [证据目录](https://github.com/LuYiRui/Memos-SE-teamwork/tree/main/docs/phase-1/assets)

@@ -8,7 +8,7 @@
 | 完整源码提交号 | `b40d8a7b573774c52b022c8d6537d6baf2129dc0` |
 | 本人运行环境 | Windows 11，官方发布二进制 `memos_26.11.0_windows_amd64.zip`（SQLite 驱动，本地监听 `http://127.0.0.1:5230`） |
 | 当前状态 | 已按互审意见完成修订，互审通过 |
-| 组内截止时间 | 待组长填写 |
+| 组内收尾日期 | 2026-11-29 |
 | 最后更新日期 | 2026-11-25 |
 
 ## 一、本页任务清单
@@ -52,7 +52,7 @@
 | 刷新后读取 | 刷新页面，查看同一条笔记的实际保存内容 | 依据数据库持久化与 `useInfiniteMemos`，整页刷新后应通过 `ListMemos` 从 SQLite 重新读取数据，同一标识的笔记内容应保持为 `SE-EDIT-v2`。 | 执行整页刷新后，页面发送 `POST /memos.api.MemoService/ListMemos`（`200 OK`，响应 `120` 字节），时间线中仍显示 `SE-EDIT-v2`，链接标识仍为 `/memos/gSayHa8xZfhSnQtWXbRF4W`，持久化正常。 | ![刷新后读取结果](images/uc01-reload-v2.png) |
 | 边界验证 | 选择空内容、纯空格、无修改保存与取消编辑，记录真实行为 | 依据 `validationService.canSave` 与 `memoService.save`：空内容/纯空格应被拦截；无修改点击 `Update` 应提示无变更且不发 `UpdateMemo`；点击 `Cancel` 应放弃修改且不发请求。 | 1. **空内容**：`Save` 按钮禁用，按 `Ctrl+Enter` 弹出 `"Content, attachment, or file required"`，发送 `0` 次 `CreateMemo`。<br>2. **纯空格 `"   "`**：在富文本模式下连续按三次空格后，`Save` 按钮意外变为可用，按 `Ctrl+Enter` 触发 `CreateMemo`（`200 OK`，请求 `18` 字节），解码后的 `Memo.content` 为 `&#32; &#32;\n`（其中 `\n` 表示末尾换行），最终在时间线生成一条视觉空白卡片（`/memos/HYommiGN47P738z2W9EJk9`）；对照实测源码模式下输入同样三个空格，`Save` 保持禁用且不发请求。<br>3. **无修改点击 `Update`**：先请求 `GetMemo`（`200 OK`），随后提示 `"No changes detected"` 并关闭编辑态，未发送 `UpdateMemo`。<br>4. **修改为 `SE-EDIT-cancel-test` 后点击 `Cancel`**：发送 `0` 次请求，卡片与重新打开编辑框均保持 `SE-EDIT-v2`。 | ![无修改保存提示](images/uc01-boundary-nochange.png)<br>![空内容校验与纯空格空白卡片](images/uc01-boundary-empty-and-whitespace.png) |
 
-> 图片说明：本页截图已随 Wiki 仓库保存在 `images/` 目录；待互审通过定稿后，将同步归档至团队主仓库 `docs/phase-1/assets/`。
+> 图片说明：本页截图已随 Wiki 仓库保存在 `images/` 目录；已在本次整合中同步归档至团队主仓库 `docs/phase-1/assets/`。
 
 ## 四、功能与代码的对应关系
 
@@ -232,3 +232,15 @@ export const validationService = {
 - 归档文件名按本页英文标题命名（`uc-01-memo-editing.md`），放入 `docs/phase-1`。
 - 图片放入 `docs/phase-1/assets`，保留可以对应到本页的文件名（`uc01-*.png`）。
 - 完成后在群里发送本人页面链接、待核实事项和交付状态。
+
+## 最终复核记录
+
+| 项目 | 记录 |
+| --- | --- |
+| 执行人 | Codex 工具辅助复核，按组长委托 |
+| 日期 | 2026-11-29 |
+| 依据与处理 | 核对新建编辑调用链、五张原图、空白实体边界与两处标注；另复验创建及更新。维护申请采用 MNT-01。 |
+| 结论 | 本页第一阶段材料复核完成，作为本次定稿内容 |
+| 验证边界 | 原始实测、源码推导与新增隔离实例结果分别保留，扩展测试范围见最终复核记录 |
+
+[最终复核与补测明细](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/final-review.md)

@@ -131,7 +131,7 @@ HTTP Gateway 的 FailedPrecondition 在本环境映射为 400，勿误写成固�
 
 | 环节 | 实际文件、原始行号与固定链接 | 输入输出与职责 |
 | --- | --- | --- |
-| 编辑器受众 | [web/src/components/MemoEditor/edit/toolbar/AudienceMenu.tsx:29](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/toolbar/AudienceMenu.tsx#L29-L100) | AudienceMenu：菜单选择受众；编辑器保存时发送 visibility 字段。 |
+| 编辑器受众 | [web/src/components/MemoEditor/edit/Toolbar/AudienceMenu.tsx:29](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoEditor/edit/Toolbar/AudienceMenu.tsx#L29-L100) | AudienceMenu：菜单选择受众；编辑器保存时发送 visibility 字段。 |
 | 详情与分享入口 | [web/src/components/MemoDetailSidebar/MemoDetailSidebar.tsx:112](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoDetailSidebar/MemoDetailSidebar.tsx#L112-L155) | 判断分享管理入口是否可见；Copy Link 仅构造普通地址。 |
 | 分享面板 | [web/src/components/MemoDetailSidebar/MemoSharePanel.tsx:87](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/components/MemoDetailSidebar/MemoSharePanel.tsx#L87-L165) | handleCreate / handleRevoke：可选到期时间、创建、复制与撤销。 |
 | 请求与缓存 | [web/src/hooks/useMemoShareQueries.ts:24](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/web/src/hooks/useMemoShareQueries.ts#L24-L91) | useCreateMemoShare / useDeleteMemoShare / useSharedMemo；创建、删除后使列表缓存失效；getShareUrl 构造令牌地址。 |
@@ -272,3 +272,15 @@ func (s *APIService) GetSharedMemo(ctx context.Context, request *apipb.GetShared
 互审重点包括：①两个普通账号的角色；②同一 PRIVATE 笔记普通地址拒绝、分享地址允许、撤销后拒绝；③源码固定链接与原始行号，并核对已过期链接维护候选。
 
 本轮交付包含本页 Markdown、7 张原始截图、接口/浏览器/SQLite 记录、三个复验脚本。本页与证据归档于团队仓库，Wiki 同步展示，归档路径为 `docs/phase-1/uc-05-sharing.md`。组长汇总文字见[组长汇总材料](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/uc05-summary-for-leader.md)。
+
+## 最终复核记录
+
+| 项目 | 记录 |
+| --- | --- |
+| 执行人 | Codex 工具辅助复核，按组长委托 |
+| 日期 | 2026-11-29 |
+| 依据与处理 | 核对权限与分享调用链，原归档 50 项预期状态码断言和 11 份文件摘要；另复验管理员分享、匿名有效访问和撤销后 404。维护申请采用 MNT-03。 |
+| 结论 | 本页第一阶段材料复核完成，作为本次定稿内容 |
+| 验证边界 | 原始实测、源码推导与新增隔离实例结果分别保留，扩展测试范围见最终复核记录 |
+
+[最终复核与补测明细](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/final-review.md)

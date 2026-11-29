@@ -6,8 +6,8 @@
 | 阅读与运行基线 | 26.11.0 |
 | 完整源码提交号 | `b40d8a7b573774c52b022c8d6537d6baf2129dc0` |
 | 本人运行环境 | Windows 11，Docker Desktop 29.9.3，镜像 `ghcr.io/usememos/memos:26.11.0`（容器 `memos-course`），本地监听 `http://127.0.0.1:5230`，SQLite（schemaVersion 26.10.1，Access mode: private），浏览器时区 Asia/Shanghai（UTC+8） |
-| 当前状态 | 已完成操作记录、四段链路与两条代码标注，待互审 |
-| 组内截止时间 | 待组长填写 |
+| 当前状态 | 操作记录、调用链与两处标注已整合，2026-11-29 完成工具辅助最终复核 |
+| 组内收尾日期 | 2026-11-29 |
 | 最后更新日期 | 2026-11-28 |
 ## 一、本页任务清单
 - [x] 准备两条关键词样本（一条含 `SESEARCHALPHA`），正文互不相同，并记录创建时间与界面显示时间。
@@ -81,8 +81,8 @@
 **链路配图**（按实际请求顺序绘制：用户 → 界面 → 前端拼装 → 服务端 → 过滤器 → 存储）
 - 关键词检索：![关键词检索顺序图](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc03-seq-keyword.png?raw=true)
 - 日期筛选：![日期筛选顺序图](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc03-seq-date.png?raw=true)
-- 用例图：![用例图](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc03-usecase.png?raw=true)
-- 概念类图（交架构负责人张凯硕合并）：![概念类图](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/uc03-class.png?raw=true)
+- 用例图：![用例图](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/system-usecases.png?raw=true)
+- 概念类图（交架构负责人张凯硕合并）：![概念类图](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/system-concepts.png?raw=true)
 ## 五、代码标注
 ### ANN-UC03-01 要塞
 | 项目 | 内容 |
@@ -141,14 +141,14 @@ func (r *renderer) timestampAccessorExpr(field Field, accessor string) (string, 
 		off = spec.off[1]
 ```
 ## 六、质量观察与维护候选
-**候选一：关键词检索走全表扫描**
+**候选一：关键词检索的大数据量性能评估**
 | 项目 | 内容 |
 | --- | --- |
 | 候选名称 | 为 `content` 关键词检索引入索引或全文检索（FTS5 / ngram） |
 | 当前行为与证据 | 界面搜索生成的 `content.contains("值")` 被渲染为 `memos_unicode_lower(content) LIKE memos_unicode_lower(?) ESCAPE '\'`（`filter/render.go:580-593`），`content` 列无索引（`LATEST.sql:55` 起的建表语句仅有 `idx_memo_creator_id`、`idx_memo_space_id`）。实测 64 条数据检索耗时 4–6 ms。 |
 | 观察类型 | 性能 / 可扩展性 |
-| 影响用户与发生条件 | 笔记数量上千的长期用户；多人实例下每次关键词检索都会随库增长线性变慢，且 `LIMIT` 不能减少扫描量。 |
-| 期望维护后的具体行为 | 关键词检索走索引（SQLite FTS5 或 ngram），语义保持不变：包含匹配、Unicode 大小写不敏感、`%`/`_`/`\` 按字面、与他人不可见笔记的访问谓词仍然 `AND` 生效。 |
+| 影响用户与发生条件 | 长期积累大量笔记的用户可能受影响。当前仅有 64 条数据下 4–6 ms 的记录，尚无大数据量压测或查询计划，不能据此确认性能瓶颈或线性退化。扫描范围还受作者条件、索引、排序、LIMIT 与命中分布影响。 |
+| 期望维护后的具体行为 | 先以查询计划及大数据量实验确认瓶颈，再评估索引或检索方案。FTS5 的词项匹配与现有子串匹配存在语义差异，方案需验证兼容性。目标保留：包含匹配、Unicode 大小写不敏感、`%`/`_`/`\` 按字面、与他人不可见笔记的访问谓词仍然 `AND` 生效。 |
 | 输入、操作、输出和异常边界 | 输入：任意关键词（含中文、空格、引号、通配符字符）。输出：与改造前完全一致的笔记集合与排序。异常边界：索引与正文不一致时需回填/重建迁移；空关键词不应触发检索。 |
 | 预计涉及模块 | `filter/render.go`、`store/db/sqlite/memo.go`、`store/migration/sqlite/`（新增迁移与索引）、可能的 `store/memo.go` 查询构造。 |
 | 完成后的检查条件 | 1）同一批查询在改动前后返回集合与顺序完全一致；2）1 万条数据下检索 P95 明显下降；3）`%`、`_`、`\`、中文与全角字符的命中结果不变；4）访问谓词仍生效（他人私有笔记不可见）。 |
@@ -176,13 +176,25 @@ func (r *renderer) timestampAccessorExpr(field Field, accessor string) (string, 
 ## 八、互审与交付记录
 | 互审人 | 日期 | 发现的问题 | 负责人修正结果 | 是否通过 |
 | --- | --- | --- | --- | --- |
-| 宗锌城  |  | 待填写（按第 09 页清单逐项核对后回填） | 待填写 | 待审核 |
+| 工具辅助最终复核 | 2026-11-29 | 图示引用与性能结论修正 | 已修正并整合 | 完成 |
 ### 宗锌城审核意见
-（待互审人填写）
+原分配互审未留记录，本次由工具辅助最终复核覆盖，详见文末。
 - 与张凯硕核对功能链路与模块名称（`ListMemos`、`filter` 包、`store/db/sqlite`），记录确认日期。
 - 归档文件名按本页英文标题命名（`uc-03-search.md`），放入 `docs/phase-1`。
 - 图片放入 `docs/phase-1/assets`，保留可对应到本页的文件名（`uc03-*.png`）。
 - 完成后在群里发送本人页面链接、待核实事项和交付状态。
 ---
 ### 附：图表源码（供修改后重新导出，不参与正文编号）
-四张图（用例图、两张顺序图、概念类图）已在 `docs/phase-1/assets/` 归档；如需改图，源码见本仓库同目录的 `uc-03-diagrams.md`，或用 Mermaid Live Editor 打开后重新导出、覆盖同名文件。
+本页两张顺序图已归档。系统用例与概念图采用张凯硕整理的 system-usecases.png、system-concepts.png，相应 Graphviz 源码为同名 .dot 文件。原文提及的 uc03-usecase.png、uc03-class.png 和 uc-03-diagrams.md 未在本次快照找到，已将引用改到实际存在的系统图。
+
+## 最终复核记录
+
+| 项目 | 记录 |
+| --- | --- |
+| 执行人 | Codex 工具辅助复核，按组长委托 |
+| 日期 | 2026-11-29 |
+| 依据与处理 | 核对关键词与日期筛选源码、原图及顺序图。修正缺失图引用，移除由 64 条样本外推线性性能瓶颈的结论；另复验大小写关键词检索。 |
+| 结论 | 本页第一阶段材料复核完成，作为本次定稿内容 |
+| 验证边界 | 原始实测、源码推导与新增隔离实例结果分别保留，扩展测试范围见最终复核记录 |
+
+[最终复核与补测明细](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/final-review.md)

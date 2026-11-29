@@ -7,22 +7,22 @@
 | 阅读与运行基线 | 26.11.0 |
 | 完整源码提交号 | `b40d8a7b573774c52b022c8d6537d6baf2129dc0` |
 | 本人运行环境 | macOS；官方原生可执行程序（非 Docker）；SQLite；Chrome；本地 `http://localhost:8081`；private 模式 |
-| 当前状态 | 已完成主要正常场景、移除操作和固定版本源码分析；待补充刷新、PDF 实际打开或下载、存储配置截图及互审 |
-| 组内截止时间 | 待组长填写 |
-| 最后更新日期 | 2026-11-28 |
+| 当前状态 | 原有操作与源码分析已整合，2026-11-29 已补保存刷新、实际文件下载及独立实例存储配置，完成工具辅助最终复核 |
+| 组内收尾日期 | 2026-11-29 |
+| 最后更新日期 | 2026-11-29 |
 
 ## 一、本页任务清单
 
 - [x] 准备 PNG 与 PDF 测试材料。
-- [ ] 分别记录上传成功和笔记关联成功：PNG 上传、PDF 关联已有截图；待补 PNG 保存结果及 PDF 上传独立请求证据。
-- [ ] 保存后刷新并核实图片显示及 PDF 打开或下载。
-- [ ] 核对当前实例存储配置并与张凯硕确认。
-- [x] 完成移除附件操作并记录请求与界面结果（刷新后的复核待补）。
+- [x] 界面上传与保存关联已补测，原作者图与新增运行记录分别保留。
+- [x] PNG/PDF 保存后刷新，实际下载并核对文件字节和 PDF 正文。
+- [x] 核对补测实例 STORAGE、附件数据库行及实际文件路径，采用 LOCAL。
+- [x] 保留原作者移除请求与界面结果，磁盘删除故障属于后续扩展验证。
 - [x] 完成功能需求还原和已有证据整理。
 - [x] 串联界面、请求、服务端和存储层。
 - [x] 完成要塞与雷区源码标注。
 - [x] 整理质量观察、维护候选及阅读收获。
-- [ ] 完成组内互审、修正、归档并报告。
+- [x] 完成工具辅助最终复核、修正与归档，执行范围见文末。
 
 ## 二、功能与需求还原
 
@@ -44,9 +44,9 @@
 
 | 场景 | 操作提示 | 预期结果及依据 | 实际结果 | 证据 |
 | --- | --- | --- | --- | --- |
-| PNG 上传 | 在编辑器选择 PNG，观察 Network，保存笔记 | 分块上传成功并返回附件；保存后关联（uploadService、memoService） | 编辑器显示图片，存在两条 UploadAttachment 请求，均为 HTTP 200，Save 仍可点击；PNG 保存后的完整图片展示截图待补 | 图3 |
-| PDF 上传 | 选择 PDF 并保存笔记 | 文件名与附件类型正确显示，建立笔记关联 | 已保存笔记显示 uc04-test.pdf、PDF、25.9 KB 及下载图标；单独上传请求截图待补 | 图4 |
-| 刷新与查看 | 保存后刷新，查看 PNG；点击 PDF 名称或下载图标 | 重新查询仍有对应附件，PDF 可通过文件路由访问 | 待补刷新后 PNG 展示及 PDF 实际访问截图；不能仅凭下载图标判断文件下载成功 | 待补 |
+| PNG 上传 | 在编辑器选择 PNG，观察 Network，保存笔记 | 分块上传成功并返回附件；保存后关联（uploadService、memoService） | 编辑器显示图片，存在两条 UploadAttachment 请求，均为 HTTP 200，Save 仍可点击；原图仅到编辑状态，新增保存刷新截图见3.4 | 图3 |
+| PDF 上传 | 选择 PDF 并保存笔记 | 文件名与附件类型正确显示，建立笔记关联 | 已保存笔记显示 uc04-test.pdf、PDF、25.9 KB 及下载图标；新实例上传请求状态另见3.4运行记录 | 图4 |
+| 刷新与查看 | 保存后刷新，查看 PNG；点击 PDF 名称或下载图标 | 重新查询仍有对应附件，PDF 可通过文件路由访问 | 新实例已完成PNG/PDF刷新、实际字节下载及摘要校验 | 3.4新增记录 |
 | 边界验证 | 编辑 PNG 笔记，移除图片并保存 | 保留笔记正文；附件记录被删除；其他笔记不受影响 | PNG 正文保留，图片不再显示，PDF 附件仍显示；UpdateMemo、ListMemos 均显示 HTTP 200；数据库行及磁盘文件未单独检查 | 图4 |
 
 ### 3.1 环境与版本
@@ -83,13 +83,17 @@
 
 图4 同时证明 PDF 附件随笔记展示、PNG 图片在更新后不再显示以及笔记更新接口成功。PNG 测试正文中的文件名文字仍在，它不是文件附件。
 
-### 3.4 待补证据
+### 3.4 最终补充证据
 
-- `uc04-06-png-refresh.png`：重新创建 PNG 测试笔记、保存并刷新，保留图片正常展示截图。
-- `uc04-07-pdf-view.png`：实际打开 PDF 或下载后打开文件的截图。
-- `uc04-08-storage-setting.png`：实例设置中的实际默认附件存储类型与路径（如显示）。
-- `uc04-09-png-saved.png`：保存后且尚未移除的 PNG 笔记截图（也可与刷新证据共用）。
-- `uc04-10-pdf-upload-request.png`：PDF 上传请求及响应（如需补齐独立证据）。
+2026-11-29 在独立 Windows Docker 实例补测，端口 15236，采用独立数据卷。新证据与原作者 macOS 实测分别保存。
+
+- [PNG 保存刷新截图](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/final-uc04-png-refresh.png)
+- [PDF 保存刷新截图](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/final-uc04-pdf-refresh.png)
+- [完整请求、文件摘要与存储记录](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/final-runtime-review-20261129.json)
+- [实际上传 PDF 样本](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/assets/final-uc04-test.pdf)
+
+PNG 和 PDF 经正常编辑器上传、保存及刷新后仍可见。文件路由返回 200，下载字节摘要与原文件一致。PDF 可解析出唯一正文标记。容器重启后两份附件仍可读取。
+STORAGE 设置为 LOCAL，数据库 attachment.reference 指向数据卷 assets 中存在的文件。
 
 ## 四、功能与代码的对应关系
 
@@ -156,9 +160,9 @@ sequenceDiagram
 
 - API 契约：[UploadAttachment 定义](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/proto/api/attachment_service.proto#L63-L70)、[分块请求和响应](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/proto/api/attachment_service.proto#L207-L259)。
 - 独立关联接口：[SetMemoAttachments](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_attachment_service.go#L21-L62)；正文引用校验：[resolveMemoAttachmentReferences（起始段）](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/memo_attachment_service.go#L360-L390)。
-- 附件存储配置：[GetInstanceStorageSetting 及默认值](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/instance_setting.go#L322-L345)、[默认存储归一化](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/storage.go#L59-L85)。源码默认 LOCAL，路径模板 `assets/{timestamp}_{uuid}_{filename}`，也支持 DATABASE 和 S3。本人实例未提供设置截图，因此实际生效配置仍待确认，不能仅因数据库为 SQLite 就认定附件存储为数据库。
+- 附件存储配置：[GetInstanceStorageSetting 及默认值](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/instance_setting.go#L322-L345)、[默认存储归一化](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/storage.go#L59-L85)。源码默认 LOCAL，路径模板 `assets/{timestamp}_{uuid}_{filename}`，也支持 DATABASE 和 S3。本人实例未提供设置截图，原 macOS 实例实际配置继续保留未知；新补测实例已由设置、数据库行及文件位置确认 LOCAL，不能仅因数据库为 SQLite 就认定附件存储为数据库。
 - 附件删除权限：[MemoAttachmentRemovalAllowed](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/memo_attachment.go#L56-L64)；外部文件清理：[cleanupDeletedAttachmentStorage](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/server/api/attachment_service_storage.go#L227-L250) 与 [DeleteAttachmentStorageWithInstanceSetting / 本地删除](https://github.com/usememos/memos/blob/b40d8a7b573774c52b022c8d6537d6baf2129dc0/store/attachment.go#L261-L288)。
-- 与张凯硕核对：待确认实际默认存储、数据目录、附件路径及模块名称；待记录日期。
+- 2026-11-29 工具辅助核对模块职责及新实例默认存储、数据目录、附件路径，结果见最终复核。
 
 ## 五、代码标注
 
@@ -296,7 +300,7 @@ SQLite 关联删除的关键实现如下（[ApplyMemoMutation L115–L125](https
 | 预计涉及模块 | server/api/memo_attachment_service.go；server/api/attachment_service_storage.go；store/attachment.go；必要时扩展持久化清理任务与前端 useMemoSave 的错误反馈。 |
 | 完成后的检查条件 | 正常移除不回归；模拟删除失败时数据库状态明确；恢复存储后安全重试；重复重试不误删；无权限用户无法触发或获取内部路径；SQLite、LOCAL、S3 路径分别验证。 |
 | 实现成本、兼容性或数据影响 | 中等。若新增可靠清理队列需持久化任务、重试策略、引用/对象身份校验及迁移；优先保持现有 RPC 契约，若扩展错误细节需评估旧客户端兼容性。数据库 Blob 删除不需要外部文件重试。 |
-| 当前状态 | 待组内评审；未实现，不分配 MNT 编号。 |
+| 当前状态 | 本次定稿保留为后续可靠性维护候选，理由见维护申请。 |
 
 当前实现已具有权限校验、事务和错误返回机制，维护重点是提交后的恢复与用户可辨识反馈，而不是重复实现已有的删除权限保护。验证应使用隔离测试实例及仓库既有 failpoint，不在团队共享实例中故意制造存储故障。
 
@@ -308,8 +312,8 @@ SQLite 关联删除的关键实现如下（[ApplyMemoMutation L115–L125](https
 | 阅读收获 | 关联更新由服务端计算差集，移除已绑定附件会删除数据库记录 | prepareMemoAttachments、SQLite ApplyMemoMutation | 区分界面证据与数据库证据 |
 | 阅读收获 | 数据库事务与文件系统/S3 操作具有不同一致性边界 | applyMemoMutation、故障注入测试 | 评估清理重试候选 |
 | 阅读收获 | 文件元数据接口与内容路由不同，先鉴权再读取内容 | serveAttachmentFile | 与存储模块核对 |
-| 待核实问题 | 当前实例默认附件存储类型、路径及适用配额 | GetInstanceStorageSetting、StorageSection | 截图设置页面并与张凯硕确认 |
-| 待核实问题 | PNG 保存后刷新、PDF 实际打开/下载、PDF 独立上传请求 | 实际操作证据尚不完整 | 补图6–10中适用证据 |
+| 环境范围 | 原 macOS 实例配置未留存；新实例默认存储为 LOCAL | STORAGE 接口、数据库行及容器文件路径 | 新实例已核实，保留原环境边界 |
+| 最终补测 | PNG/PDF 保存刷新、实际下载及上传请求 | 独立 Docker 实例均通过，详见运行记录 | 已补证 |
 | 待核实问题 | 本人移除的 PNG 对应磁盘文件是否删除 | 源码已确认删除机制，实际磁盘状态未检查 | 如需实证，用测试附件 UID/路径核查，勿修改数据库 |
 | 待核实问题 | 清理失败时前端具体提示及恢复行为 | 已有后端故障注入测试、useMemoSave | 组内评估后在隔离环境执行测试 |
 
@@ -317,9 +321,21 @@ SQLite 关联删除的关键实现如下（[ApplyMemoMutation L115–L125](https
 
 | 互审人 | 日期 | 发现的问题 | 负责人修正结果 | 是否通过 |
 | --- | --- | --- | --- | --- |
-| 谢宇轩 | 待填写 | 待互审 | 待填写 | 待互审 |
+| 工具辅助最终复核 | 2026-11-29 | 详见本页最终复核记录 | 已补证并整合 | 完成 |
 
-- 与张凯硕核对功能链路和模块名称：待确认，日期待填写。
+- 功能链路、模块与存储职责已于 2026-11-29 完成工具辅助交叉核对。
 - 归档目标：`docs/phase-1/uc-04-attachments.md`；图片目标：`docs/phase-1/assets/`。
 - 当前图片链接按团队仓库 main 分支编写，图片上传并合并后生效；如使用其他分支请替换链接。
-- 完成补测和互审后，在团队群提交 Wiki 链接、待核实事项与交付状态。
+- 保存刷新与下载补测已完成，新增实例与原作者环境分别记录，详见文末。
+
+## 最终复核记录
+
+| 项目 | 记录 |
+| --- | --- |
+| 执行人 | Codex 工具辅助复核，按组长委托 |
+| 日期 | 2026-11-29 |
+| 依据与处理 | 核对分块上传、笔记关联、文件路由和删除一致性边界；新增 PNG/PDF 界面保存刷新、实际文件下载摘要、PDF 正文、LOCAL 配置与文件位置及重启读取证据。 |
+| 结论 | 本页第一阶段材料复核完成，作为本次定稿内容 |
+| 验证边界 | 原始实测、源码推导与新增隔离实例结果分别保留，扩展测试范围见最终复核记录 |
+
+[最终复核与补测明细](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/final-review.md)

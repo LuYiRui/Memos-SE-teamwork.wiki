@@ -8,7 +8,7 @@
 | 完整源码提交号 | [`b40d8a7b573774c52b022c8d6537d6baf2129dc0`](https://github.com/usememos/memos/commit/b40d8a7b573774c52b022c8d6537d6baf2129dc0) |
 | 本次运行环境 | Windows x64（24H2），Chrome 157.0.8103.80，Memos 官方 Windows 发行版，SQLite，私有实例 |
 | 当前状态 | 已按互审意见修订，复测通过 |
-| 组内截止时间 | 待组长填写 |
+| 组内收尾日期 | 2026-11-29 |
 | 最后更新日期 | 2026-11-28（UTC+8） |
 
 原始证据采集于 Windows 发行版 `memos.exe`（`127.0.0.1:15233`），大小写补测使用独立的 Windows 实例（`127.0.0.1:15235`）。组内 Docker 容器 `memos-course`（`127.0.0.1:5230`）与本页均采用 Memos `26.11.0`（`b40d8a7`）和 SQLite。两种启动方式使用相同的标签识别与筛选源码。本页的运行证据均来自 Windows 实例。 [组内 Docker 环境记录](https://github.com/LuYiRui/Memos-SE-teamwork/wiki/uc-03-search)
@@ -209,5 +209,17 @@ func appendTagHierarchy(tags []string, value string) []string {
 **修订结论（2026-11-28）** 复测通过。
 
 - 已按定稿前校对意见将 `scanTagSegment` 引用修正为第 97–168 行。
-- 张凯硕核对链路与模块名称的确认日期待填写。
+- 2026-11-29 已完成工具辅助跨模块核对，原分配人工核对未留日期记录。
 - 截图和请求记录已提交到团队仓库 `main` 分支的 `docs/phase-1/assets`。 [证据目录](https://github.com/LuYiRui/Memos-SE-teamwork/tree/main/docs/phase-1/assets)
+
+## 最终复核记录
+
+| 项目 | 记录 |
+| --- | --- |
+| 执行人 | Codex 工具辅助复核，按组长委托 |
+| 日期 | 2026-11-29 |
+| 依据与处理 | 核对父子标签派生、集合筛选、六张原图与请求记录；另复验父标签包含子标签。维护申请采用 MNT-02。 |
+| 结论 | 本页第一阶段材料复核完成，作为本次定稿内容 |
+| 验证边界 | 原始实测、源码推导与新增隔离实例结果分别保留，扩展测试范围见最终复核记录 |
+
+[最终复核与补测明细](https://github.com/LuYiRui/Memos-SE-teamwork/blob/main/docs/phase-1/final-review.md)
